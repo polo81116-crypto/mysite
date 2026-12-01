@@ -28,6 +28,10 @@ This file tracks project changes, deployment notes, and version updates.
 
 - Added a professional grinding-service section with Ditting 1203 and Ditting 804 service and grind-setting guidance images.
 
+### Brand Copy Update
+
+- Updated the homepage hero copy to introduce 豆之楓企業社 and its coffee-quality philosophy.
+
 ## 2026-12-01
 
 ### Product Update

@@ -908,9 +908,9 @@ export default function CaobanCoffeeHomepage() {
         </nav>
         <div className="relative z-10 mx-auto grid max-w-7xl gap-10 px-6 pb-20 pt-10 md:grid-cols-[1.1fr_0.9fr] md:items-center md:pt-16">
           <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
-            <p className="mb-4 inline-flex rounded-full border border-[#f3c178]/40 px-4 py-2 text-sm text-[#f3c178]">超商 貨運 專屬取貨 方案</p>
-            <h2 className="max-w-3xl text-4xl font-bold leading-tight md:text-6xl">未眠的夜裡，也值得一杯真正安定你的咖啡</h2>
-            <p className="mt-6 max-w-2xl text-lg leading-8 text-[#f8e7cf]">未眠，不只是深夜，而是每一位仍在為生活奔波的人。豆之楓企業社希望用一杯穩定、真實、有溫度的咖啡，陪伴每個還在努力前進的時刻。</p>
+            <p className="mb-4 inline-flex rounded-full border border-[#f3c178]/40 px-4 py-2 text-sm text-[#f3c178]">ABOUT DOU ZHI FENG</p>
+            <h2 className="max-w-3xl text-4xl font-bold leading-tight md:text-6xl">關於豆之楓企業社<br />把一杯好咖啡，帶進每一天</h2>
+            <p className="mt-6 max-w-2xl text-lg leading-8 text-[#f8e7cf]">豆之楓企業社相信，咖啡不只是風味，更是日常裡值得被好好對待的片刻。我們精選多國產區生豆，以穩定烘焙、專業研磨與真誠服務，讓每一杯都保有乾淨香氣、平衡口感與溫暖回甘。</p>
             <div className="mt-8 flex flex-col gap-4 sm:flex-row">
               <a href="#products" className="inline-flex items-center justify-center rounded-full bg-[#f3c178] px-7 py-4 font-bold text-[#2a1a10] shadow-xl transition hover:scale-105">開始選購 <ChevronRight className="ml-2 h-5 w-5" /></a>
               <a href="#cart" className="inline-flex items-center justify-center rounded-full border border-white/30 px-7 py-4 font-semibold text-white transition hover:bg-white/10">查看購物車</a>
