@@ -19,6 +19,7 @@ This file tracks project changes, deployment notes, and version updates.
 ### Product Image Update
 
 - Replaced the `黃金曼巴 濾掛咖啡` product cover with the supplied branded image.
+- Replaced the `藍山風味 濾掛咖啡` product cover with the supplied branded image.
 
 ## 2026-12-01
 
