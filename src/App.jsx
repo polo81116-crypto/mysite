@@ -787,6 +787,7 @@ export default function CaobanCoffeeHomepage() {
         submitRequest,
         new Promise((resolve) => window.setTimeout(resolve, orderSubmitUiTimeoutMs)),
       ]);
+      localStorage.removeItem(checkoutDraftStorageKey);
       setOrderSubmitStatus("success");
     } catch {
       setOrderSubmitStatus("error");
