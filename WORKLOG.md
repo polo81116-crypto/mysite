@@ -21,6 +21,7 @@ This file tracks project changes, deployment notes, and version updates.
 - Replaced the `黃金曼巴 濾掛咖啡` product cover with the supplied branded image.
 - Replaced the `藍山風味 濾掛咖啡` product cover with the supplied branded image.
 - Replaced the `炎之家配方` product cover with the supplied branded image.
+- Replaced the `中深焙推薦 一磅裝` and `中深焙推薦 半磅裝` covers with the supplied branded images.
 
 ## 2026-12-01
 
