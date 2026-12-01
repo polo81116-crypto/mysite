@@ -31,6 +31,7 @@ This file tracks project changes, deployment notes, and version updates.
 ### Brand Copy Update
 
 - Updated the homepage hero copy to introduce 豆之楓企業社 and its coffee-quality philosophy.
+- Refined the homepage hero typography and spacing to improve brand-message readability and visual hierarchy.
 
 ## 2026-12-01
 
