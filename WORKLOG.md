@@ -12,6 +12,10 @@ This file tracks project changes, deployment notes, and version updates.
 - Set customer checkout drafts to expire after 24 hours and clear after order completion.
 - Apps Script deployment must be updated manually for backend protections to take effect.
 
+### Promotion Update
+
+- Changed the store-wide checkout discount from 9 折 to 8.5 折 and added prominent product-card and checkout notices.
+
 ## 2026-12-01
 
 ### Product Update

@@ -459,7 +459,7 @@ function recalculateOrderTotals(payload) {
     return { productId: cleanText(item.productId), name: catalog.name, packageLabel, grindLabel: cleanText(item.grindLabel) || "不需研磨", quantity, unitPrice, lineTotal: unitPrice * quantity, excludeGlobalDiscount: Boolean(catalog.excludeGlobalDiscount) };
   });
   const subtotal = trustedItems.reduce((sum, item) => sum + item.lineTotal, 0);
-  const discount = Math.round(trustedItems.filter((item) => !item.excludeGlobalDiscount).reduce((sum, item) => sum + item.lineTotal, 0) * 0.1);
+  const discount = Math.round(trustedItems.filter((item) => !item.excludeGlobalDiscount).reduce((sum, item) => sum + item.lineTotal, 0) * 0.15);
   const discountedSubtotal = subtotal - discount;
   const method = cleanText(payload.shippingMethod || payload.pickupMethod);
   const baseShipping = method.indexOf("7-11") !== -1 ? 38 : method.indexOf("全家") !== -1 ? 65 : 100;
