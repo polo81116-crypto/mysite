@@ -2,6 +2,13 @@
 
 This file tracks project changes, deployment notes, and version updates.
 
+## 2026-12-01
+
+### Product Update
+
+- Removed the `巴拿馬 射手座 紅玉谷` option from the one-pound and half-pound commercial coffee selections.
+- Restored `炎之家配方` to its regular price of $520 and removed its temporary $399 sale price.
+
 ## 2026-09-28
 
 ### Brand Update

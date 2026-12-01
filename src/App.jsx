@@ -75,7 +75,6 @@ const commercialOnePoundOptions = [
   { label: "【中深】衣索 耶加雪菲 日曬", price: 450 },
   { label: "【中深】印尼 曼特寧", price: 430 },
   { label: "【中深】尼加 溫和風情 SHG", price: 380 },
-  { label: "NEW【中深】巴拿馬 射手座 紅玉谷", price: 490 },
 ];
 
 const commercialHalfPoundOptions = commercialOnePoundOptions.map((option) => ({
@@ -407,7 +406,7 @@ console.assert(products.filter((product) => product.category === "Coffee Review�
 console.assert(products.some((product) => product.id === "shopee-medium-dark-half-lb" && product.weight === "半磅裝 / 227g"), "Half-pound commercial bean product should exist.");
 console.assert(products.filter((product) => product.category === "精品咖啡豆").length === 2, "Premium coffee bean category should contain two products.");
 console.assert(products.filter((product) => product.category === "配方豆專區").length === 2, "Formula blend category should contain two grouped products.");
-console.assert(products.find((product) => product.id === "formula-blend-series-copy")?.packageOptions[0]?.salePrice === 399, "炎之家配方 sale price should be 399.");
+console.assert(products.find((product) => product.id === "formula-blend-series-copy")?.packageOptions[0]?.price === 520 && !products.find((product) => product.id === "formula-blend-series-copy")?.packageOptions[0]?.salePrice, "炎之家配方 should use its regular $520 price.");
 console.assert(products.find((product) => product.id === "formula-blend-series")?.packageOptions.length === 4, "Formula blend grouped product should contain four options.");
 console.assert(products.find((product) => product.id === "formula-blend-series-half")?.packageOptions.length === 4, "Formula blend half-pound grouped product should contain four options.");
 console.assert(infoSlides.length === 3, "Info carousel should contain three slides.");

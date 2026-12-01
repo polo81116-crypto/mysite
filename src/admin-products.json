@@ -13,8 +13,7 @@
       "packageOptions": [
         {
           "label": "【中深】炎之家配方",
-          "price": 520,
-          "salePrice": 399
+          "price": 520
         }
       ],
       "grindOptions": [
@@ -81,10 +80,6 @@
         {
           "label": "【中深】尼加 溫和風情 SHG",
           "price": 380
-        },
-        {
-          "label": "NEW【中深】巴拿馬 射手座 紅玉谷",
-          "price": 490
         }
       ],
       "grindOptions": [
@@ -151,10 +146,6 @@
         {
           "label": "【中深】尼加 溫和風情 SHG",
           "price": 205
-        },
-        {
-          "label": "NEW【中深】巴拿馬 射手座 紅玉谷",
-          "price": 260
         }
       ],
       "grindOptions": [
