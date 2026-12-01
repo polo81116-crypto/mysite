@@ -76,6 +76,17 @@ const ORDER_COLUMN = {
   INVOICE_NUMBER: "\u767c\u7968\u865f\u78bc",
 };
 
+// Server-side price authority. Keep this in sync with the published product catalog.
+const ORDER_PRICE_CATALOG = {
+  "formula-blend-series-copy": { name: "炎之家配方", excludeGlobalDiscount: true, options: { "【中深】炎之家配方": 520 } },
+  "shopee-medium-dark-1lb": { name: "中深焙推薦 一磅裝", options: { "【中深】巴西 摩羯座 甜濃縮": 400, "【中深】經典 黃金曼巴": 400, "【中深】衣索 耶加雪菲 水洗": 430, "【中深】肯亞 精選 AA 水洗": 430, "【中深】哥倫比亞 梅德琳": 390, "【中深】薩爾瓦多 巧克情深": 400, "【中深】巴西 喜拉朵": 350, "【中深】瓜地馬拉 微微特南果": 350, "【中深】衣索 耶加雪菲 日曬": 450, "【中深】印尼 曼特寧": 430, "【中深】尼加 溫和風情 SHG": 380 } },
+  "shopee-medium-dark-half-lb": { name: "中深焙推薦 半磅裝", options: { "【中深】巴西 摩羯座 甜濃縮": 215, "【中深】經典 黃金曼巴": 215, "【中深】衣索 耶加雪菲 水洗": 230, "【中深】肯亞 精選 AA 水洗": 230, "【中深】哥倫比亞 梅德琳": 210, "【中深】薩爾瓦多 巧克情深": 215, "【中深】巴西 喜拉朵": 190, "【中深】瓜地馬拉 微微特南果": 190, "【中深】衣索 耶加雪菲 日曬": 240, "【中深】印尼 曼特寧": 230, "【中深】尼加 溫和風情 SHG": 205 } },
+  "formula-blend-series": { name: "配方豆專區", options: { "【深】經典典藏配方": 350, "【中深】堅果小子配方": 400, "【中深】太妃糖姬配方": 450, "【中】冠軍精選配方": 500 } },
+  "formula-blend-series-half": { name: "配方豆專區 227g", options: { "【深】經典典藏配方": 190, "【中深】堅果小子配方": 215, "【中深】太妃糖姬配方": 240, "【中】冠軍精選配方": 265 } },
+  "golden-mandheling-drip": { name: "黃金曼巴 濾掛咖啡", options: { "單包": 15 } },
+  "blue-mountain-flavor-drip": { name: "藍山風味 濾掛咖啡", options: { "單包": 15 } },
+};
+
 const SHIPPED_STATUS_OPTIONS = ["\u672a\u51fa\u8ca8", "\u5df2\u51fa\u8ca8"];
 
 const SHIPMENT_SORT_HEADERS = [
@@ -184,6 +195,8 @@ function doPost(e) {
 
     const payload = parsePayload(e);
     validatePayload(payload);
+    recalculateOrderTotals(payload);
+    enforceOrderRateLimit(payload);
 
     const orderId = createOrderId();
     const createdAt = Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy/MM/dd HH:mm:ss");
@@ -191,7 +204,7 @@ function doPost(e) {
     const spreadsheet = getSpreadsheet();
     const sheet = getOrdersSheet(spreadsheet);
     const orderRow = buildOrderRow(orderId, createdAt, payload);
-    sheet.appendRow(orderRow);
+    appendTextRow(sheet, orderRow, ORDER_HEADERS.length);
     const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
     const shippedIndex = ensureOrderColumn(sheet, headers, ORDER_COLUMN.SHIPPED);
     const exportedAtIndex = ensureOrderColumn(sheet, headers, ORDER_COLUMN.MYSHIP_EXPORTED_AT);
@@ -401,6 +414,66 @@ function validatePayload(payload) {
   if (isSevenElevenPayload(payload) && !/^\d{6}$/.test(getStoreId(payload))) {
     throw new Error("Missing valid 7-ELEVEN store id.");
   }
+
+  if (!/^\S+@\S+\.\S+$/.test(cleanText(payload.email))) {
+    throw new Error("Invalid email address.");
+  }
+
+  if (!Array.isArray(payload.lineItems) || payload.lineItems.length === 0 || payload.lineItems.length > 20) {
+    throw new Error("Invalid order line items.");
+  }
+
+  payload.lineItems.forEach((item) => {
+    const quantity = parseInt(item && item.quantity, 10);
+    if (!item || !cleanText(item.productId) || !cleanText(item.packageLabel) || !Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
+      throw new Error("Invalid order item.");
+    }
+  });
+}
+
+function enforceOrderRateLimit(payload) {
+  const cache = CacheService.getScriptCache();
+  const globalKey = "order-rate-global";
+  const globalCount = Number(cache.get(globalKey) || "0");
+  if (globalCount >= 20) {
+    throw new Error("Order service is busy. Please try again later.");
+  }
+  cache.put(globalKey, String(globalCount + 1), 600);
+
+  const fingerprint = Utilities.base64EncodeWebSafe(cleanText(payload.email).toLowerCase() + "|" + normalizePhone(payload.phone));
+  const customerKey = "order-rate-customer-" + fingerprint;
+  const customerCount = Number(cache.get(customerKey) || "0");
+  if (customerCount >= 3) {
+    throw new Error("Too many orders from this contact. Please try again later.");
+  }
+  cache.put(customerKey, String(customerCount + 1), 3600);
+}
+
+function recalculateOrderTotals(payload) {
+  const trustedItems = payload.lineItems.map((item) => {
+    const catalog = ORDER_PRICE_CATALOG[cleanText(item.productId)];
+    const packageLabel = cleanText(item.packageLabel);
+    const quantity = parseInt(item.quantity, 10);
+    const unitPrice = catalog && catalog.options[packageLabel];
+    if (!catalog || !Number.isFinite(unitPrice)) throw new Error("Product or price is no longer available.");
+    return { productId: cleanText(item.productId), name: catalog.name, packageLabel, grindLabel: cleanText(item.grindLabel) || "不需研磨", quantity, unitPrice, lineTotal: unitPrice * quantity, excludeGlobalDiscount: Boolean(catalog.excludeGlobalDiscount) };
+  });
+  const subtotal = trustedItems.reduce((sum, item) => sum + item.lineTotal, 0);
+  const discount = Math.round(trustedItems.filter((item) => !item.excludeGlobalDiscount).reduce((sum, item) => sum + item.lineTotal, 0) * 0.1);
+  const discountedSubtotal = subtotal - discount;
+  const method = cleanText(payload.shippingMethod || payload.pickupMethod);
+  const baseShipping = method.indexOf("7-11") !== -1 ? 38 : method.indexOf("全家") !== -1 ? 65 : 100;
+  const shippingFee = discountedSubtotal >= 1000 ? 0 : baseShipping;
+  const total = discountedSubtotal + shippingFee;
+  if (total < 100) throw new Error("Order total does not meet the minimum amount.");
+  payload.lineItems = trustedItems;
+  payload.items = trustedItems.map((item) => item.name + "｜" + item.packageLabel + "｜" + item.grindLabel + "｜" + item.quantity + "件｜單價$" + item.unitPrice + "｜小計$" + item.lineTotal).join("\n");
+  payload.itemSummary = trustedItems.map((item) => item.name + " " + item.packageLabel + " " + item.grindLabel + " x" + item.quantity).join("；");
+  payload.subtotal = subtotal;
+  payload.discount = discount;
+  payload.shippingFee = shippingFee;
+  payload.total = total;
+  payload.totalNumber = total;
 }
 
 function buildOrderRow(orderId, createdAt, payload) {
@@ -1284,7 +1357,7 @@ function writeMonthlySalesSheet(spreadsheet, rows) {
 
 function appendTextRow(sheet, rowValues, columnCount) {
   const rowNumber = sheet.getLastRow() + 1;
-  const values = rowValues.slice(0, columnCount).map((value) => cleanText(value));
+  const values = rowValues.slice(0, columnCount).map((value) => safeSheetText(value));
   const range = sheet.getRange(rowNumber, 1, 1, columnCount);
 
   range.setNumberFormat("@");
@@ -1315,6 +1388,7 @@ function normalizeLineItem(item) {
     return null;
   }
 
+  const productId = cleanText(item.productId || item.id);
   const name = cleanText(item.name || item.productName || item.title);
   const packageLabel = cleanText(item.packageLabel || item.package || item.size || item.variant);
   const grindLabel = cleanText(item.grindLabel || item.grind || item.option || "\u4e0d\u9700\u7814\u78e8");
@@ -1322,11 +1396,12 @@ function normalizeLineItem(item) {
   const unitPrice = amountNumber(item.price || item.unitPrice || item.amount);
   const lineTotal = amountNumber(item.lineTotal || item.total || item.subtotal) || unitPrice * quantity;
 
-  if (!name || quantity <= 0) {
+  if (!productId || !name || quantity <= 0) {
     return null;
   }
 
   return {
+    productId,
     name,
     packageLabel,
     grindLabel,
@@ -1423,6 +1498,12 @@ function markOrderMyShipExported(sheet, rowNumber, shippedIndex, exportedAtIndex
   }
 
   return exportedAt;
+}
+
+function safeSheetText(value) {
+  const text = cleanText(value);
+  // Prevent untrusted order fields from being interpreted as Google Sheets formulas.
+  return /^[=+\-@]/.test(text) ? "'" + text : text;
 }
 
 function resetMyShipExportStatus(orderId) {

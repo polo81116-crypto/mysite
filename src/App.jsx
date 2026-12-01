@@ -10,6 +10,7 @@ const minimumCheckoutTotal = 100;
 const orderSubmitUiTimeoutMs = 4000;
 const cartStorageKey = "caoban-coffee-cart";
 const checkoutDraftStorageKey = "caoban-coffee-checkout-draft";
+const checkoutDraftMaxAgeMs = 24 * 60 * 60 * 1000;
 const emptyCheckoutForm = { pickupStore: "", deliveryAddress: "", recipient: "", phone: "", email: "", taxId: "", companyTitle: "", note: "", socialAccount: "" };
 const sevenElevenStoresJsonUrl = `${import.meta.env.BASE_URL}stores.json`;
 const familyMartStoresJsonUrl = `${import.meta.env.BASE_URL}family-stores.json`;
@@ -307,8 +308,11 @@ function readSavedCart() {
 function readCheckoutDraft() {
   try {
     const draft = JSON.parse(localStorage.getItem(checkoutDraftStorageKey) || "{}");
-    if (!draft || typeof draft !== "object") return emptyCheckoutForm;
-    return Object.fromEntries(Object.keys(emptyCheckoutForm).map((field) => [field, typeof draft[field] === "string" ? draft[field] : ""]));
+    if (!draft || typeof draft !== "object" || !draft.form || !Number.isFinite(draft.savedAt) || Date.now() - draft.savedAt > checkoutDraftMaxAgeMs) {
+      localStorage.removeItem(checkoutDraftStorageKey);
+      return emptyCheckoutForm;
+    }
+    return Object.fromEntries(Object.keys(emptyCheckoutForm).map((field) => [field, typeof draft.form[field] === "string" ? draft.form[field] : ""]));
   } catch {
     return emptyCheckoutForm;
   }
@@ -537,7 +541,7 @@ export default function CaobanCoffeeHomepage() {
 
   useEffect(() => {
     if (Object.values(checkoutForm).some(Boolean)) {
-      localStorage.setItem(checkoutDraftStorageKey, JSON.stringify(checkoutForm));
+      localStorage.setItem(checkoutDraftStorageKey, JSON.stringify({ savedAt: Date.now(), form: checkoutForm }));
     } else {
       localStorage.removeItem(checkoutDraftStorageKey);
     }
@@ -762,6 +766,7 @@ export default function CaobanCoffeeHomepage() {
     setShowOrderConfirm(false);
     setCart([]);
     setCheckoutForm(emptyCheckoutForm);
+    localStorage.removeItem(checkoutDraftStorageKey);
     setOrderSubmitStatus("idle");
   }
 

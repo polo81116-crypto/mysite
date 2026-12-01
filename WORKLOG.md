@@ -4,6 +4,16 @@ This file tracks project changes, deployment notes, and version updates.
 
 ## 2026-12-01
 
+### Security Hardening
+
+- Added server-side order rate limits and stricter order line-item validation.
+- Added server-side price recalculation from the approved product catalog so browser-submitted totals are not trusted.
+- Added spreadsheet formula-injection protection for customer-provided order values.
+- Set customer checkout drafts to expire after 24 hours and clear after order completion.
+- Apps Script deployment must be updated manually for backend protections to take effect.
+
+## 2026-12-01
+
 ### Product Update
 
 - Removed the `巴拿馬 射手座 紅玉谷` option from the one-pound and half-pound commercial coffee selections.
