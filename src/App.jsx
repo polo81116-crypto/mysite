@@ -20,6 +20,8 @@ const coffeeReviewAwardImage = `${import.meta.env.BASE_URL}images/coffee-review-
 const mediumDarkOnePoundImage = `${import.meta.env.BASE_URL}images/medium-dark-1lb.jpg`;
 const mediumDarkHalfPoundImage = `${import.meta.env.BASE_URL}images/medium-dark-half-lb.jpg`;
 const brandLogoImage = `${import.meta.env.BASE_URL}images/douzhifeng-logo.png`;
+const ditting1203Image = `${import.meta.env.BASE_URL}images/ditting-1203-grinding-service.png`;
+const ditting804Image = `${import.meta.env.BASE_URL}images/ditting-804-grinding-guide.png`;
 
 function resolveAssetPath(path) {
   if (!path) return "";
@@ -1053,6 +1055,27 @@ export default function CaobanCoffeeHomepage() {
               </div>
             </div>
           )}
+        </div>
+      </section>
+
+      <section id="grinding-service" className="bg-[#f7efe3] px-6 py-20">
+        <div className="mx-auto max-w-7xl">
+          <div className="mx-auto mb-10 max-w-3xl text-center">
+            <p className="text-sm font-bold tracking-[0.3em] text-[#8a603b]">PROFESSIONAL GRINDING</p>
+            <h2 className="mt-3 text-3xl font-bold text-[#2a1a10] md:text-5xl">專業研磨服務</h2>
+            <p className="mt-4 leading-7 text-[#66513f]">選購咖啡豆時可依沖煮方式選擇原豆或研磨粉。我們使用 Ditting 專業磨豆設備，依義式、手沖、摩卡壺與法壓等需求協助設定研磨粗細。</p>
+          </div>
+          <div className="grid gap-7 lg:grid-cols-2">
+            <article className="overflow-hidden rounded-[2rem] bg-white shadow-xl ring-1 ring-[#dccbb2]">
+              <img src={ditting1203Image} alt="Ditting 1203 專業代客研磨服務" className="h-auto w-full object-cover" />
+              <div className="p-6"><h3 className="text-xl font-bold text-[#2a1a10]">依沖煮方式精準研磨</h3><p className="mt-2 leading-7 text-[#66513f]">下單時選擇研磨方式即可，我們會依你的器材需求處理；若不確定，建議選擇原豆以保留最佳新鮮度。</p></div>
+            </article>
+            <article className="overflow-hidden rounded-[2rem] bg-white shadow-xl ring-1 ring-[#dccbb2]">
+              <img src={ditting804Image} alt="Ditting 804 研磨粗細選擇說明" className="h-auto w-full object-cover" />
+              <div className="p-6"><h3 className="text-xl font-bold text-[#2a1a10]">研磨粗細對應建議</h3><p className="mt-2 leading-7 text-[#66513f]">#2.5–3 適合義式與手壓濃縮；#8 適合手沖、美式與冰滴；#9 適合法壓壺與濾泡式沖煮。</p></div>
+            </article>
+          </div>
+          <p className="mt-6 text-center text-sm font-bold text-[#8a603b]">提醒：咖啡豆研磨後無法退換，請依使用器材選擇適合的研磨方式。</p>
         </div>
       </section>
 

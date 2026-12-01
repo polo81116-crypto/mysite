@@ -24,6 +24,10 @@ This file tracks project changes, deployment notes, and version updates.
 - Replaced the `中深焙推薦 一磅裝` and `中深焙推薦 半磅裝` covers with the supplied branded images.
 - Replaced the one-pound and half-pound `配方豆專區` covers with the supplied branded image.
 
+### Service Information Update
+
+- Added a professional grinding-service section with Ditting 1203 and Ditting 804 service and grind-setting guidance images.
+
 ## 2026-12-01
 
 ### Product Update
