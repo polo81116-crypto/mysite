@@ -366,6 +366,26 @@
       "origin": "依商品標示為準",
       "storage": "請置於陰涼乾燥處，開封後請密封保存並盡早飲用。",
       "supplierInfo": "豆之楓企業社"
+    },
+    {
+      "id": "yirgacheffe-washed-drip",
+      "status": "active",
+      "category": "濾掛咖啡",
+      "name": "耶加雪菲 水洗 濾掛咖啡",
+      "roast": "淺中烘焙",
+      "taste": "花香、柑橘、茶感，明亮乾淨",
+      "packageOptions": [
+        {
+          "label": "單包",
+          "price": 25
+        }
+      ],
+      "grindOptions": [],
+      "weight": "每包 / 10g",
+      "image": "images/yirgacheffe-washed-drip.png",
+      "origin": "衣索比亞 耶加雪菲",
+      "storage": "請置於陰涼乾燥處，開封後請儘早飲用。",
+      "supplierInfo": "豆之楓企業社"
     }
   ]
 }

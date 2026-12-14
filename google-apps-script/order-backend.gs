@@ -85,6 +85,7 @@ const ORDER_PRICE_CATALOG = {
   "formula-blend-series-half": { name: "配方豆專區 227g", options: { "【深】經典典藏配方": 190, "【中深】堅果小子配方": 215, "【中深】太妃糖姬配方": 240, "【中】冠軍精選配方": 265 } },
   "golden-mandheling-drip": { name: "黃金曼巴 濾掛咖啡", options: { "單包": 15 } },
   "blue-mountain-flavor-drip": { name: "藍山風味 濾掛咖啡", options: { "單包": 18 } },
+  "yirgacheffe-washed-drip": { name: "耶加雪菲 水洗 濾掛咖啡", options: { "單包": 25 } },
 };
 
 const SHIPPED_STATUS_OPTIONS = ["\u672a\u51fa\u8ca8", "\u5df2\u51fa\u8ca8"];
