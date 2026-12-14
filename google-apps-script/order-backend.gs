@@ -194,13 +194,19 @@ const MONTHLY_SALES_HEADERS = [
 ];
 
 function setupProperties() {
-  PropertiesService.getScriptProperties().setProperties({
+  const properties = PropertiesService.getScriptProperties();
+  properties.setProperties({
     SPREADSHEET_ID: CONFIG.SPREADSHEET_ID,
     ADMIN_EMAIL: CONFIG.ADMIN_EMAIL,
+  });
+  const invoiceDefaults = {
     E_INVOICE_ENABLED: "false",
     E_INVOICE_PROVIDER: "",
     E_INVOICE_API_URL: "",
     E_INVOICE_MERCHANT_ID: "",
+  };
+  Object.keys(invoiceDefaults).forEach((key) => {
+    if (properties.getProperty(key) === null) properties.setProperty(key, invoiceDefaults[key]);
   });
 }
 

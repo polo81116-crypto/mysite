@@ -18,6 +18,8 @@ This file tracks project changes, deployment notes, and version updates.
 - Included `炎之家配方` in the store-wide 8.5-discount campaign; its regular $520 price is now discounted automatically at checkout.
 - Improved product option selectors on mobile and desktop with a clear item-count prompt, `點此切換` guidance, and higher-contrast styling so customers can discover additional coffee choices.
 - Prepared a hidden electronic-invoice workflow: Google order data now has invoice status, provider, type, carrier, issue-time, and error-record fields. The Apps Script feature flag defaults to disabled and contains no service-provider credential.
+- Refined catalog validation so one-pound and half-pound commercial coffee options are checked by matching product name and calculated price instead of a fixed item count; future product additions will no longer risk a browser-side validation error.
+- Updated Apps Script property setup so rerunning setup does not overwrite an already configured electronic-invoice provider or enablement setting.
 
 ## 2026-12-01
 

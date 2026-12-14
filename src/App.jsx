@@ -75,6 +75,7 @@ const commercialOnePoundOptions = [
   { label: "【中深】肯亞 精選 AA 水洗", price: 430 },
   { label: "【中深】哥倫比亞 梅德琳", price: 390 },
   { label: "【中深】薩爾瓦多 巧克情深", price: 400 },
+  { label: "【中深】薩爾瓦多 晨光餘暉", price: 490 },
   { label: "【中深】巴西 喜拉朵", price: 350 },
   { label: "【中深】瓜地馬拉 微微特南果", price: 350 },
   { label: "【中深】衣索 耶加雪菲 日曬", price: 450 },
@@ -379,11 +380,13 @@ function validateStoreData() {
   const productIdsUnique = new Set(products.map((product) => product.id)).size === products.length;
   const productCategoriesExist = products.every((product) => categories.some((category) => category.title === product.category));
   const dripOnlySinglePack = products.find((product) => product.id === "golden-mandheling-drip")?.packageOptions.length === 1;
-  const commercialBeanHasThirteenOptions = products.find((product) => product.id === "shopee-medium-dark-1lb")?.packageOptions.length === 13;
-  const halfPoundCommercialBeanHasThirteenOptions = products.find((product) => product.id === "shopee-medium-dark-half-lb")?.packageOptions.length === 13;
-  const halfPoundPricesAreCorrect = products
-    .find((product) => product.id === "shopee-medium-dark-half-lb")
-    ?.packageOptions.every((option, index) => option.price === Math.round(commercialOnePoundOptions[index].price / 2 + 15));
+  const onePoundCommercialOptions = products.find((product) => product.id === "shopee-medium-dark-1lb")?.packageOptions || [];
+  const halfPoundCommercialOptions = products.find((product) => product.id === "shopee-medium-dark-half-lb")?.packageOptions || [];
+  const commercialBeanOptionsMatch = onePoundCommercialOptions.length > 0 && onePoundCommercialOptions.length === halfPoundCommercialOptions.length;
+  const halfPoundPricesAreCorrect = commercialBeanOptionsMatch && halfPoundCommercialOptions.every((option) => {
+    const matchingOnePoundOption = onePoundCommercialOptions.find((onePoundOption) => onePoundOption.label === option.label);
+    return Boolean(matchingOnePoundOption) && option.price === Math.round(matchingOnePoundOption.price / 2 + 15);
+  });
   const clearedTemporaryCategories = products.every((product) => !emptyProductCategories.includes(product.category));
   const premiumCoffeeProductsExist = products.filter((product) => product.category === "精品咖啡豆").length === 2;
   const formulaBlendProductsExist =
@@ -398,8 +401,7 @@ function validateStoreData() {
       dripOnlySinglePack &&
       categories.length === 6 &&
       products.length >= 7 &&
-      commercialBeanHasThirteenOptions &&
-      halfPoundCommercialBeanHasThirteenOptions &&
+      commercialBeanOptionsMatch &&
       halfPoundPricesAreCorrect &&
       clearedTemporaryCategories &&
       premiumCoffeeProductsExist &&
