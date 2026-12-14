@@ -26,6 +26,17 @@ const CONFIG = {
   ADMIN_EMAIL: "CAOBANCOFFEE@GMAIL.COM",
 };
 
+// Electronic-invoice preparation. Keep disabled until the merchant has an
+// approved provider account and API credentials. Credentials belong only in
+// Apps Script properties, never in this source file or the website.
+const E_INVOICE = {
+  ENABLED_PROPERTY: "E_INVOICE_ENABLED",
+  PROVIDER_PROPERTY: "E_INVOICE_PROVIDER",
+  API_URL_PROPERTY: "E_INVOICE_API_URL",
+  MERCHANT_ID_PROPERTY: "E_INVOICE_MERCHANT_ID",
+  API_KEY_PROPERTY: "E_INVOICE_API_KEY",
+};
+
 const ORDER_HEADERS = [
   "\u8a02\u55ae\u7de8\u865f",
   "\u5efa\u7acb\u6642\u9593",
@@ -63,6 +74,13 @@ const ORDER_HEADERS = [
   "\u5168\u5bb6\u53d6\u4ef6\u8cc7\u6599",
   "\u9806\u8c50\u6536\u4ef6\u8cc7\u6599",
   "\u767c\u7968\u865f\u78bc",
+  "\u96fb\u5b50\u767c\u7968\u72c0\u614b",
+  "\u96fb\u5b50\u767c\u7968\u670d\u52d9\u5546",
+  "\u767c\u7968\u985e\u578b",
+  "\u8f09\u5177\u985e\u578b",
+  "\u8f09\u5177\u865f\u78bc",
+  "\u767c\u7968\u958b\u7acb\u6642\u9593",
+  "\u767c\u7968\u932f\u8aa4\u8a0a\u606f",
 ];
 
 const ORDER_COLUMN = {
@@ -74,6 +92,8 @@ const ORDER_COLUMN = {
   MYSHIP_EXPORT_STATUS: "\u8ce3\u8ca8\u4fbf\u532f\u51fa\u72c0\u614b",
   SHIPMENT_CATEGORY: "\u7269\u6d41\u5206\u985e",
   INVOICE_NUMBER: "\u767c\u7968\u865f\u78bc",
+  E_INVOICE_STATUS: "\u96fb\u5b50\u767c\u7968\u72c0\u614b",
+  E_INVOICE_CARRIER: "\u8f09\u5177\u865f\u78bc",
 };
 
 // Server-side price authority. Keep this in sync with the published product catalog.
@@ -177,7 +197,34 @@ function setupProperties() {
   PropertiesService.getScriptProperties().setProperties({
     SPREADSHEET_ID: CONFIG.SPREADSHEET_ID,
     ADMIN_EMAIL: CONFIG.ADMIN_EMAIL,
+    E_INVOICE_ENABLED: "false",
+    E_INVOICE_PROVIDER: "",
+    E_INVOICE_API_URL: "",
+    E_INVOICE_MERCHANT_ID: "",
   });
+}
+
+function getElectronicInvoiceRecord() {
+  const properties = PropertiesService.getScriptProperties();
+  const enabled = properties.getProperty(E_INVOICE.ENABLED_PROPERTY) === "true";
+  const provider = cleanText(properties.getProperty(E_INVOICE.PROVIDER_PROPERTY));
+  return {
+    status: enabled ? "待開立" : "功能已隱藏（待啟用）",
+    provider,
+    invoiceType: "",
+    carrierType: "",
+    carrierNumber: "",
+    issuedAt: "",
+    errorMessage: "",
+  };
+}
+
+// Run only after the provider connection has been configured and tested.
+function setElectronicInvoiceEnabled(enabled) {
+  PropertiesService.getScriptProperties().setProperty(
+    E_INVOICE.ENABLED_PROPERTY,
+    enabled ? "true" : "false"
+  );
 }
 
 function doGet() {
@@ -478,6 +525,7 @@ function recalculateOrderTotals(payload) {
 }
 
 function buildOrderRow(orderId, createdAt, payload) {
+  const electronicInvoice = getElectronicInvoiceRecord();
   return [
     orderId,
     createdAt,
@@ -512,6 +560,13 @@ function buildOrderRow(orderId, createdAt, payload) {
     cleanText(payload.deliveryAddress),
     ...buildOrderShipmentLookupColumns(payload),
     "",
+    electronicInvoice.status,
+    electronicInvoice.provider,
+    electronicInvoice.invoiceType,
+    electronicInvoice.carrierType,
+    electronicInvoice.carrierNumber,
+    electronicInvoice.issuedAt,
+    electronicInvoice.errorMessage,
   ];
 }
 
@@ -1610,6 +1665,10 @@ function ensureOrderSheetHeaders(sheet) {
   const invoiceColumn = ORDER_HEADERS.indexOf(ORDER_COLUMN.INVOICE_NUMBER) + 1;
   if (invoiceColumn) {
     sheet.getRange(2, invoiceColumn, Math.max(sheet.getMaxRows() - 1, 1), 1).setNumberFormat("@");
+  }
+  const carrierColumn = ORDER_HEADERS.indexOf(ORDER_COLUMN.E_INVOICE_CARRIER) + 1;
+  if (carrierColumn) {
+    sheet.getRange(2, carrierColumn, Math.max(sheet.getMaxRows() - 1, 1), 1).setNumberFormat("@");
   }
   sheet.setFrozenRows(1);
 }

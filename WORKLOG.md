@@ -17,6 +17,7 @@ This file tracks project changes, deployment notes, and version updates.
 - Added `【中深】薩爾瓦多 晨光餘暉` to the one-pound ($490) and half-pound ($260) medium-dark coffee selections, including the order-backend price catalog.
 - Included `炎之家配方` in the store-wide 8.5-discount campaign; its regular $520 price is now discounted automatically at checkout.
 - Improved product option selectors on mobile and desktop with a clear item-count prompt, `點此切換` guidance, and higher-contrast styling so customers can discover additional coffee choices.
+- Prepared a hidden electronic-invoice workflow: Google order data now has invoice status, provider, type, carrier, issue-time, and error-record fields. The Apps Script feature flag defaults to disabled and contains no service-provider credential.
 
 ## 2026-12-01
 
