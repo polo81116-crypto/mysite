@@ -1002,7 +1002,7 @@ export default function CaobanCoffeeHomepage() {
                       </div>
                       {hasChoices && (
                         <div className="col-span-2 grid gap-2 border-t border-white/10 pt-3">
-                          {product.packageOptions.length > 1 && <select aria-label={`${product.name} 品項`} value={selectedPackage.label} onChange={(event) => handlePackageChange(product.id, event.target.value)} className="w-full rounded-xl border border-white/10 bg-white/10 px-3 py-2.5 text-sm text-white outline-none focus:border-[#f3c178]">{product.packageOptions.map((option) => <option key={option.label} value={option.label} className="text-black">{option.label}｜{currency(finalPackagePrice(option, product))}</option>)}</select>}
+                          {product.packageOptions.length > 1 && <div><label className="mb-1.5 block text-xs font-bold tracking-wide text-[#f3c178]">還有 {product.packageOptions.length - 1} 種品項可選・點此切換</label><select aria-label={`${product.name} 品項`} value={selectedPackage.label} onChange={(event) => handlePackageChange(product.id, event.target.value)} className="w-full cursor-pointer rounded-xl border border-[#f3c178]/60 bg-[#5a351d] px-3 py-2.5 text-sm font-bold text-white outline-none transition focus:border-[#ffe0a6] focus:ring-2 focus:ring-[#f3c178]/30">{product.packageOptions.map((option) => <option key={option.label} value={option.label} className="text-black">{option.label}｜{currency(finalPackagePrice(option, product))}</option>)}</select></div>}
                           {product.grindOptions.length > 0 && <select aria-label={`${product.name} 研磨方式`} value={selectedGrind} onChange={(event) => handleGrindChange(product.id, event.target.value)} className="w-full rounded-xl border border-white/10 bg-white/10 px-3 py-2.5 text-sm text-white outline-none focus:border-[#f3c178]">{product.grindOptions.map((option) => <option key={option} value={option} className="text-black">{option}</option>)}</select>}
                         </div>
                       )}
@@ -1051,8 +1051,8 @@ export default function CaobanCoffeeHomepage() {
                         </div>
                         <div className="mt-4 grid gap-3 md:grid-cols-2">
                           <div>
-                            <label className="mb-2 block text-xs font-bold tracking-[0.15em] text-[#dcc7ad]">{product.category === "濾掛咖啡" ? "一包" : product.weight.includes("半磅") ? "半磅 / 品項選單" : product.weight.includes("一磅") ? "一磅 / 品項選單" : "包裝 / 品項選單"}</label>
-                            <select value={selectedPackage.label} onChange={(event) => handlePackageChange(product.id, event.target.value)} className="w-full rounded-2xl border border-white/10 bg-white/10 px-4 py-3 text-sm text-white outline-none transition focus:border-[#f3c178]">
+                            <label className="mb-2 block text-xs font-bold tracking-[0.1em] text-[#f3c178]">{product.packageOptions.length > 1 ? `選擇其他咖啡品項（共 ${product.packageOptions.length} 種・點此切換）` : "商品規格"}</label>
+                            <select value={selectedPackage.label} onChange={(event) => handlePackageChange(product.id, event.target.value)} className="w-full cursor-pointer rounded-2xl border border-[#f3c178]/60 bg-[#5a351d] px-4 py-3 text-sm font-bold text-white outline-none transition hover:border-[#ffe0a6] focus:border-[#ffe0a6] focus:ring-2 focus:ring-[#f3c178]/30">
                               {product.packageOptions.map((option) => (<option key={option.label} value={option.label} className="text-black">{option.label}｜{packageIsOnSale(option, product) ? `優惠 ${currency(finalPackagePrice(option, product))}` : currency(option.price)}</option>))}
                             </select>
                           </div>
