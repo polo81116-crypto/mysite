@@ -646,7 +646,8 @@ export default function CaobanCoffeeHomepage() {
   }
 
   function getCartQuantity(productId) {
-    const selectedPackage = selectedPackages[productId];
+    const product = products.find((item) => item.id === productId);
+    const selectedPackage = selectedPackages[productId] || product?.packageOptions[0];
     const selectedGrind = selectedGrinds[productId] || "不需研磨";
     if (!selectedPackage) return 0;
     const cartId = makeCartId(productId, selectedPackage.label, selectedGrind);
@@ -975,12 +976,45 @@ export default function CaobanCoffeeHomepage() {
             ))}
           </div>
           <div className="mt-6 rounded-2xl border border-[#f3c178]/30 bg-black/20 px-4 py-3 text-sm leading-6 text-[#fff1df] md:hidden">
-            <span className="font-bold text-[#f3c178]">手機快速選購：</span>選擇規格與研磨方式後按「加入」，購物車會固定在畫面下方。
+            <span className="font-bold text-[#f3c178]">手機快速選購：</span>直接按 ＋／－ 選擇數量；需要規格或研磨時再展開選擇即可。
           </div>
           {filteredProducts.length === 0 ? (
             <div className="rounded-[2rem] border border-white/10 bg-[#3a2518] p-10 text-center text-[#dcc7ad]">此分類目前暫時清空，後續可加入新品項。</div>
           ) : (
-            <div className="overflow-hidden rounded-[2rem] bg-[#3a2518] shadow-2xl ring-1 ring-white/10">
+            <>
+              <div className="space-y-3 md:hidden">
+                {filteredProducts.map((product) => {
+                  const selectedPackage = selectedPackages[product.id] || product.packageOptions[0];
+                  const selectedGrind = selectedGrinds[product.id] || "不需研磨";
+                  const cartId = makeCartId(product.id, selectedPackage.label, selectedGrind);
+                  const quantity = getCartQuantity(product.id);
+                  const isSoldOut = product.status === "soldout";
+                  const selectedFinalPrice = finalPackagePrice(selectedPackage, product);
+                  const hasSelectedPackageSale = packageIsOnSale(selectedPackage, product);
+                  const hasChoices = product.packageOptions.length > 1 || product.grindOptions.length > 0;
+                  return (
+                    <article key={product.id} className="grid grid-cols-[76px_1fr] gap-3 rounded-3xl bg-[#3a2518] p-3 shadow-xl shadow-black/15 ring-1 ring-white/10">
+                      <img src={product.image} alt={product.name} className="h-[76px] w-[76px] rounded-2xl bg-white object-contain p-1.5" />
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-[#f3c178]">{product.category}</p>
+                        <h3 className="mt-1 truncate text-base font-bold text-[#fff8ec]">{product.name}</h3>
+                        <p className="mt-1 text-sm font-black text-[#f3c178]">{hasSelectedPackageSale && <span className="mr-1 text-xs font-normal text-[#dcc7ad] line-through">{currency(selectedPackage.price)}</span>}{currency(selectedFinalPrice)} <span className="text-xs font-medium text-[#dcc7ad]">／{selectedPackage.label}</span></p>
+                      </div>
+                      {hasChoices && (
+                        <div className="col-span-2 grid gap-2 border-t border-white/10 pt-3">
+                          {product.packageOptions.length > 1 && <select aria-label={`${product.name} 品項`} value={selectedPackage.label} onChange={(event) => handlePackageChange(product.id, event.target.value)} className="w-full rounded-xl border border-white/10 bg-white/10 px-3 py-2.5 text-sm text-white outline-none focus:border-[#f3c178]">{product.packageOptions.map((option) => <option key={option.label} value={option.label} className="text-black">{option.label}｜{currency(finalPackagePrice(option, product))}</option>)}</select>}
+                          {product.grindOptions.length > 0 && <select aria-label={`${product.name} 研磨方式`} value={selectedGrind} onChange={(event) => handleGrindChange(product.id, event.target.value)} className="w-full rounded-xl border border-white/10 bg-white/10 px-3 py-2.5 text-sm text-white outline-none focus:border-[#f3c178]">{product.grindOptions.map((option) => <option key={option} value={option} className="text-black">{option}</option>)}</select>}
+                        </div>
+                      )}
+                      <div className="col-span-2 flex items-center justify-between border-t border-white/10 pt-3">
+                        <span className="text-xs font-bold text-[#ffcfca]">{!product.excludeGlobalDiscount ? "結帳再享 8.5 折" : ""}</span>
+                        {isSoldOut ? <span className="rounded-full bg-white/20 px-4 py-2 text-sm font-bold text-white/70">售完</span> : <div className="flex items-center gap-3 rounded-full bg-white/10 p-1"><button type="button" onClick={() => quantity > 0 && updateQuantity(cartId, quantity - 1)} disabled={quantity === 0} className="rounded-full bg-white p-2 text-[#2a1a10] disabled:cursor-not-allowed disabled:opacity-40" aria-label={`減少 ${product.name} 數量`}><Minus className="h-4 w-4" /></button><span className="w-7 text-center font-bold text-white">{quantity}</span><button type="button" onClick={() => quantity > 0 ? updateQuantity(cartId, quantity + 1) : addToCart(product)} className="rounded-full bg-[#f3c178] p-2 text-[#2a1a10]" aria-label={`增加 ${product.name} 數量`}><Plus className="h-4 w-4" /></button></div>}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+              <div className="hidden overflow-hidden rounded-[2rem] bg-[#3a2518] shadow-2xl ring-1 ring-white/10 md:block">
               <div className="hidden grid-cols-[180px_1.3fr_0.8fr_0.75fr_0.8fr] gap-5 border-b border-white/10 bg-white/5 px-6 py-4 text-sm font-bold tracking-[0.15em] text-[#dcc7ad] md:grid"><span>圖片</span><span>品項 / 規格</span><span>分類 / 烘焙</span><span>價格</span><span className="text-right">選購</span></div>
               <div className="divide-y divide-white/10">
                 {filteredProducts.map((product) => {
@@ -1058,7 +1092,8 @@ export default function CaobanCoffeeHomepage() {
                   );
                 })}
               </div>
-            </div>
+              </div>
+            </>
           )}
         </div>
       </section>

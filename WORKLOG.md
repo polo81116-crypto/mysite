@@ -11,6 +11,8 @@ This file tracks project changes, deployment notes, and version updates.
 - Reduced mobile image and spacing sizes, with a concise roast-and-weight summary for faster product comparison.
 - Made mobile add-to-cart and quantity controls easier to tap and easier to identify.
 - Condensed mobile cart-item layout while retaining line-item subtotals and the existing desktop layout.
+- Added a mobile-only quick-order list: customers can use the visible ＋／－ controls to adjust quantities directly; products needing a package or grind selection show only the relevant compact selector.
+- Updated `藍山風味 濾掛咖啡` to $18 per pack in the website catalog and order-backend price catalog.
 
 ## 2026-12-01
 
