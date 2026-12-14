@@ -14,6 +14,7 @@ This file tracks project changes, deployment notes, and version updates.
 - Added a mobile-only quick-order list: customers can use the visible ＋／－ controls to adjust quantities directly; products needing a package or grind selection show only the relevant compact selector.
 - Updated `藍山風味 濾掛咖啡` to $18 per pack in the website catalog and order-backend price catalog.
 - Added `耶加雪菲 水洗 濾掛咖啡` at $25 per pack, including the supplied product cover image and order-backend price catalog entry.
+- Added `【中深】薩爾瓦多 晨光餘暉` to the one-pound ($490) and half-pound ($260) medium-dark coffee selections, including the order-backend price catalog.
 
 ## 2026-12-01
 

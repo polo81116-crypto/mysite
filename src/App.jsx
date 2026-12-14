@@ -379,8 +379,8 @@ function validateStoreData() {
   const productIdsUnique = new Set(products.map((product) => product.id)).size === products.length;
   const productCategoriesExist = products.every((product) => categories.some((category) => category.title === product.category));
   const dripOnlySinglePack = products.find((product) => product.id === "golden-mandheling-drip")?.packageOptions.length === 1;
-  const commercialBeanHasTwelveOptions = products.find((product) => product.id === "shopee-medium-dark-1lb")?.packageOptions.length === 12;
-  const halfPoundCommercialBeanHasTwelveOptions = products.find((product) => product.id === "shopee-medium-dark-half-lb")?.packageOptions.length === 12;
+  const commercialBeanHasThirteenOptions = products.find((product) => product.id === "shopee-medium-dark-1lb")?.packageOptions.length === 13;
+  const halfPoundCommercialBeanHasThirteenOptions = products.find((product) => product.id === "shopee-medium-dark-half-lb")?.packageOptions.length === 13;
   const halfPoundPricesAreCorrect = products
     .find((product) => product.id === "shopee-medium-dark-half-lb")
     ?.packageOptions.every((option, index) => option.price === Math.round(commercialOnePoundOptions[index].price / 2 + 15));
@@ -398,8 +398,8 @@ function validateStoreData() {
       dripOnlySinglePack &&
       categories.length === 6 &&
       products.length >= 7 &&
-      commercialBeanHasTwelveOptions &&
-      halfPoundCommercialBeanHasTwelveOptions &&
+      commercialBeanHasThirteenOptions &&
+      halfPoundCommercialBeanHasThirteenOptions &&
       halfPoundPricesAreCorrect &&
       clearedTemporaryCategories &&
       premiumCoffeeProductsExist &&
