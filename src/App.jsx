@@ -959,7 +959,7 @@ export default function CaobanCoffeeHomepage() {
         </div>
       </section>
 
-      <section id="products" className="bg-[#2a1a10] px-6 py-20 text-[#fff8ec]">
+      <section id="products" className="bg-[#2a1a10] px-4 py-14 text-[#fff8ec] md:px-6 md:py-20">
         <div className="mx-auto max-w-7xl">
           <div className="mb-8 flex flex-col justify-between gap-5 md:flex-row md:items-end">
             <div>
@@ -973,6 +973,9 @@ export default function CaobanCoffeeHomepage() {
             {productCategoryTabs.map((category) => (
               <button key={category} type="button" onClick={() => setSelectedProductCategory(category)} className={`shrink-0 rounded-full px-5 py-3 text-sm font-bold transition ${selectedProductCategory === category ? "bg-[#f3c178] text-[#2a1a10]" : "bg-white/10 text-[#fff8ec] hover:bg-white/15"}`}>{category}</button>
             ))}
+          </div>
+          <div className="mt-6 rounded-2xl border border-[#f3c178]/30 bg-black/20 px-4 py-3 text-sm leading-6 text-[#fff1df] md:hidden">
+            <span className="font-bold text-[#f3c178]">手機快速選購：</span>選擇規格與研磨方式後按「加入」，購物車會固定在畫面下方。
           </div>
           {filteredProducts.length === 0 ? (
             <div className="rounded-[2rem] border border-white/10 bg-[#3a2518] p-10 text-center text-[#dcc7ad]">此分類目前暫時清空，後續可加入新品項。</div>
@@ -991,15 +994,16 @@ export default function CaobanCoffeeHomepage() {
                   const hasSelectedPackageSale = packageIsOnSale(selectedPackage, product);
                   const hasProductSale = product.packageOptions.some((option) => packageIsOnSale(option, product));
                   return (
-                    <article key={product.id} className="grid gap-5 px-5 py-6 transition hover:bg-white/5 md:grid-cols-[180px_1.3fr_0.8fr_0.75fr_0.8fr] md:items-center md:px-6">
-                      <img src={product.image} alt={product.name} className="h-56 w-full rounded-2xl bg-white object-contain p-2 shadow-lg md:h-52 md:w-[180px]" />
+                    <article key={product.id} className="grid gap-4 px-4 py-5 transition hover:bg-white/5 md:grid-cols-[180px_1.3fr_0.8fr_0.75fr_0.8fr] md:items-center md:gap-5 md:px-6 md:py-6">
+                      <img src={product.image} alt={product.name} className="h-40 w-full rounded-2xl bg-white object-contain p-2 shadow-lg md:h-52 md:w-[180px]" />
                       <div>
                         <div className="mb-2 flex flex-wrap gap-2"><span className="inline-flex rounded-full bg-[#f3c178]/10 px-3 py-1 text-xs font-bold text-[#f3c178] md:hidden">{product.category}</span>{hasProductSale && <span className="inline-flex rounded-full bg-[#ffcfca] px-3 py-1 text-xs font-black text-[#8a3d2b]">限時優惠</span>}{isSoldOut && <span className="inline-flex rounded-full bg-white px-3 py-1 text-xs font-bold text-[#8a3d2b]">售完</span>}</div>
                         <h3 className="text-xl font-bold">{product.name}</h3>
+                        <p className="mt-1 text-xs text-[#dcc7ad] md:hidden">{product.roast}｜{product.weight}</p>
                         <p className="mt-2 text-sm leading-6 text-[#f3c178]">{product.taste}</p>
                         <div className="mt-3 flex flex-wrap gap-2" aria-label={`${product.name} 風味標籤`}>{flavorTags(product).map((tag) => <span key={tag} className="rounded-full border border-[#f3c178]/40 bg-[#f3c178]/10 px-3 py-1 text-xs font-bold text-[#f6d7a6]">{tag}</span>)}</div>
                         {!product.excludeGlobalDiscount && <p className="mt-3 inline-flex rounded-full bg-[#ffcfca] px-3 py-1 text-xs font-black text-[#5a241d]">全館 8.5 折・結帳自動優惠</p>}
-                        <div className="mt-4 rounded-2xl border border-white/10 bg-black/10 p-4">
+                        <div className="mt-4 hidden rounded-2xl border border-white/10 bg-black/10 p-4 md:block">
                           <p className="mb-3 text-xs font-bold tracking-[0.15em] text-[#dcc7ad]">各品項條列</p>
                           <div className="max-h-52 overflow-y-auto rounded-xl bg-white/5 p-3">
                             <ul className="space-y-2 text-sm text-[#fff1df]">
@@ -1028,7 +1032,7 @@ export default function CaobanCoffeeHomepage() {
                           )}
                         </div>
                       </div>
-                      <div className="text-sm leading-6 text-[#dcc7ad]">
+                      <div className="hidden text-sm leading-6 text-[#dcc7ad] md:block">
                         <p className="font-bold text-[#fff8ec]">{product.category}</p>
                         <p className="mt-2">{product.roast}</p>
                         <p className="mt-1">{product.weight}</p>
@@ -1041,13 +1045,13 @@ export default function CaobanCoffeeHomepage() {
                         {isSoldOut ? (
                           <button type="button" disabled className="inline-flex cursor-not-allowed items-center justify-center rounded-full bg-white/30 px-5 py-3 font-bold text-white/70">售完</button>
                         ) : quantity > 0 ? (
-                          <div className="flex items-center gap-2 rounded-full bg-white/10 p-1">
+                          <div className="flex w-full items-center justify-between gap-2 rounded-full bg-white/10 p-1 md:w-auto md:justify-start">
                             <button type="button" onClick={() => updateQuantity(cartId, quantity - 1)} className="rounded-full bg-white p-2 text-[#2a1a10]" aria-label={`減少 ${product.name} 數量`}><Minus className="h-4 w-4" /></button>
                             <span className="w-8 text-center font-bold">{quantity}</span>
                             <button type="button" onClick={() => updateQuantity(cartId, quantity + 1)} className="rounded-full bg-[#f3c178] p-2 text-[#2a1a10]" aria-label={`增加 ${product.name} 數量`}><Plus className="h-4 w-4" /></button>
                           </div>
                         ) : (
-                          <button type="button" onClick={() => addToCart(product)} className="inline-flex items-center justify-center rounded-full bg-[#f3c178] px-5 py-3 font-bold text-[#2a1a10] transition hover:scale-[1.02]">加入 <Plus className="ml-2 h-4 w-4" /></button>
+                          <button type="button" onClick={() => addToCart(product)} className="inline-flex w-full items-center justify-center rounded-full bg-[#f3c178] px-5 py-3 font-bold text-[#2a1a10] transition hover:scale-[1.02] md:w-auto">加入 <Plus className="ml-2 h-4 w-4" /></button>
                         )}
                       </div>
                     </article>
@@ -1080,19 +1084,19 @@ export default function CaobanCoffeeHomepage() {
         </div>
       </section>
 
-      <section id="cart" className="px-6 py-20">
+      <section id="cart" className="px-4 py-14 md:px-6 md:py-20">
         <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[1.1fr_0.9fr]">
-          <div className="rounded-[2rem] bg-white p-7 shadow-sm ring-1 ring-[#dccbb2] md:p-10">
+          <div className="rounded-[2rem] bg-white p-5 shadow-sm ring-1 ring-[#dccbb2] md:p-10">
             <div className="mb-8 flex items-center justify-between"><div><p className="text-sm font-bold tracking-[0.3em] text-[#8a603b]">CART</p><h2 className="mt-2 text-3xl font-bold">購物車</h2></div><div className="rounded-full bg-[#efe2cf] px-4 py-2 text-sm font-bold text-[#7a4c2b]">{cartCount} 件商品</div></div>
             {cart.length === 0 ? (
               <div className="rounded-3xl border border-dashed border-[#cdb99e] bg-[#f6efe4] p-8 text-center text-[#66513f]">目前購物車是空的，請先到推薦商品加入咖啡豆或濾掛咖啡。</div>
             ) : (
               <div className="space-y-5">
                 {cart.map((item) => (
-                  <div key={item.cartId} className="grid gap-4 rounded-3xl bg-[#f6efe4] p-4 md:grid-cols-[96px_1fr_auto] md:items-center">
-                    <img src={item.image} alt={item.name} className="h-24 w-24 rounded-2xl object-cover" />
+                  <div key={item.cartId} className="grid grid-cols-[72px_1fr] gap-3 rounded-3xl bg-[#f6efe4] p-3 md:grid-cols-[96px_1fr_auto] md:items-center md:gap-4 md:p-4">
+                    <img src={item.image} alt={item.name} className="h-[72px] w-[72px] rounded-2xl object-cover md:h-24 md:w-24" />
                     <div><h3 className="font-bold">{item.name}</h3><p className="mt-1 text-sm text-[#66513f]">{item.taste}</p><p className="mt-1 text-xs font-bold text-[#8a603b]">{item.packageLabel}</p><p className="mt-1 text-xs text-[#66513f]">{item.grindLabel}</p><div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">{item.originalPrice > item.price && <span className="text-[#66513f] line-through">原價 {currency(item.originalPrice)}</span>}<span className="text-[#66513f]">單價 {currency(item.price)}</span><span className="font-bold text-[#7a4c2b]">小計 {currency(item.price * item.quantity)}</span></div></div>
-                    <div className="flex items-center gap-3"><button type="button" onClick={() => updateQuantity(item.cartId, item.quantity - 1)} className="rounded-full bg-white p-2 shadow-sm" aria-label="減少數量"><Minus className="h-4 w-4" /></button><span className="w-8 text-center font-bold">{item.quantity}</span><button type="button" onClick={() => updateQuantity(item.cartId, item.quantity + 1)} className="rounded-full bg-white p-2 shadow-sm" aria-label="增加數量"><Plus className="h-4 w-4" /></button><button type="button" onClick={() => updateQuantity(item.cartId, 0)} className="rounded-full bg-white p-2 text-[#8a3d2b] shadow-sm" aria-label="移除商品"><Trash2 className="h-4 w-4" /></button></div>
+                    <div className="col-span-2 flex items-center justify-between gap-3 border-t border-[#e8d8c3] pt-3 md:col-auto md:border-0 md:pt-0"><button type="button" onClick={() => updateQuantity(item.cartId, item.quantity - 1)} className="rounded-full bg-white p-2 shadow-sm" aria-label="減少數量"><Minus className="h-4 w-4" /></button><span className="w-8 text-center font-bold">{item.quantity}</span><button type="button" onClick={() => updateQuantity(item.cartId, item.quantity + 1)} className="rounded-full bg-white p-2 shadow-sm" aria-label="增加數量"><Plus className="h-4 w-4" /></button><button type="button" onClick={() => updateQuantity(item.cartId, 0)} className="rounded-full bg-white p-2 text-[#8a3d2b] shadow-sm" aria-label="移除商品"><Trash2 className="h-4 w-4" /></button></div>
                   </div>
                 ))}
               </div>

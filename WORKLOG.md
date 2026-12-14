@@ -2,6 +2,16 @@
 
 This file tracks project changes, deployment notes, and version updates.
 
+## 2026-12-14
+
+### Mobile Ordering Experience Update
+
+- Created and pushed the GitHub restore tag `backup-before-mobile-order-2026-12-14` before making mobile-layout changes.
+- Simplified mobile product cards by hiding the duplicate package list while retaining the package and grind selectors.
+- Reduced mobile image and spacing sizes, with a concise roast-and-weight summary for faster product comparison.
+- Made mobile add-to-cart and quantity controls easier to tap and easier to identify.
+- Condensed mobile cart-item layout while retaining line-item subtotals and the existing desktop layout.
+
 ## 2026-12-01
 
 ### Security Hardening
