@@ -15,6 +15,7 @@ This file tracks project changes, deployment notes, and version updates.
 - Updated `藍山風味 濾掛咖啡` to $18 per pack in the website catalog and order-backend price catalog.
 - Added `耶加雪菲 水洗 濾掛咖啡` at $25 per pack, including the supplied product cover image and order-backend price catalog entry.
 - Added `【中深】薩爾瓦多 晨光餘暉` to the one-pound ($490) and half-pound ($260) medium-dark coffee selections, including the order-backend price catalog.
+- Included `炎之家配方` in the store-wide 8.5-discount campaign; its regular $520 price is now discounted automatically at checkout.
 
 ## 2026-12-01
 

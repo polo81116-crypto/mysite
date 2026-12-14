@@ -4,7 +4,7 @@
       "id": "formula-blend-series-copy",
       "status": "active",
       "discountPercent": 0,
-      "excludeGlobalDiscount": true,
+      "excludeGlobalDiscount": false,
       "excludeFreeShipping": false,
       "category": "商用優選豆",
       "name": "炎之家配方",

@@ -78,7 +78,7 @@ const ORDER_COLUMN = {
 
 // Server-side price authority. Keep this in sync with the published product catalog.
 const ORDER_PRICE_CATALOG = {
-  "formula-blend-series-copy": { name: "炎之家配方", excludeGlobalDiscount: true, options: { "【中深】炎之家配方": 520 } },
+  "formula-blend-series-copy": { name: "炎之家配方", options: { "【中深】炎之家配方": 520 } },
   "shopee-medium-dark-1lb": { name: "中深焙推薦 一磅裝", options: { "【中深】巴西 摩羯座 甜濃縮": 400, "【中深】經典 黃金曼巴": 400, "【中深】衣索 耶加雪菲 水洗": 430, "【中深】肯亞 精選 AA 水洗": 430, "【中深】哥倫比亞 梅德琳": 390, "【中深】薩爾瓦多 巧克情深": 400, "【中深】薩爾瓦多 晨光餘暉": 490, "【中深】巴西 喜拉朵": 350, "【中深】瓜地馬拉 微微特南果": 350, "【中深】衣索 耶加雪菲 日曬": 450, "【中深】印尼 曼特寧": 430, "【中深】尼加 溫和風情 SHG": 380 } },
   "shopee-medium-dark-half-lb": { name: "中深焙推薦 半磅裝", options: { "【中深】巴西 摩羯座 甜濃縮": 215, "【中深】經典 黃金曼巴": 215, "【中深】衣索 耶加雪菲 水洗": 230, "【中深】肯亞 精選 AA 水洗": 230, "【中深】哥倫比亞 梅德琳": 210, "【中深】薩爾瓦多 巧克情深": 215, "【中深】薩爾瓦多 晨光餘暉": 260, "【中深】巴西 喜拉朵": 190, "【中深】瓜地馬拉 微微特南果": 190, "【中深】衣索 耶加雪菲 日曬": 240, "【中深】印尼 曼特寧": 230, "【中深】尼加 溫和風情 SHG": 205 } },
   "formula-blend-series": { name: "配方豆專區", options: { "【深】經典典藏配方": 350, "【中深】堅果小子配方": 400, "【中深】太妃糖姬配方": 450, "【中】冠軍精選配方": 500 } },
