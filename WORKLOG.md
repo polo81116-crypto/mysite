@@ -4,6 +4,15 @@ This file tracks project changes, deployment notes, and version updates.
 
 ## 2026-12-17
 
+### Flavor Finder Prototype
+
+- Created and pushed the GitHub restore tag `backup-before-flavor-picker-2026-12-17` before adding the feature.
+- Added a homepage flavor finder with five customer-friendly choices: 醇厚可可、堅果焦糖、花香柑橘、果香甜感、柔順回甘.
+- The finder filters the existing live catalog using each product's name, flavor description, and package-option names; it does not require a separate product list.
+- Customers can return to all products at any time, while the regular category filters and cart flow remain available.
+
+## 2026-12-17
+
 ### Virtual Coffee Workshop Integration
 
 - Created and pushed the GitHub restore tag `backup-before-zip-integration-2026-12-17` before integrating the supplied update package.
