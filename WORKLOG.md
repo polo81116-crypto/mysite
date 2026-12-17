@@ -13,6 +13,12 @@ This file tracks project changes, deployment notes, and version updates.
 - Connected the workshop and main website to the same shopping cart, so customers can return from the workshop directly to the regular checkout.
 - Preserved the existing official-store ordering flow, product data, promotion rules, and Google order integration.
 
+### Virtual Coffee Workshop Mobile Purchase Update
+
+- Kept the `加入購物車` action fixed at the bottom of the selected-product panel so it remains reachable without scrolling through product details.
+- Increased mobile touch targets for product choices, specification controls, quantity input, and the cart shortcut.
+- Adjusted the mobile product-list/detail split for clearer item selection and reset the detail panel to its top when customers select another item.
+
 ## 2026-12-14
 
 ### Mobile Ordering Experience Update
