@@ -2,6 +2,17 @@
 
 This file tracks project changes, deployment notes, and version updates.
 
+## 2026-12-17
+
+### Virtual Coffee Workshop Integration
+
+- Created and pushed the GitHub restore tag `backup-before-zip-integration-2026-12-17` before integrating the supplied update package.
+- Added a separate virtual coffee workshop page, available from the homepage button and at `/mysite/game.html` after deployment.
+- Kept the workshop catalog synchronized with the existing `src/admin-products.json`; future product changes remain managed in one place.
+- Published the active product catalog and store-wide discount rate as `game-catalog.json` during development and production builds.
+- Connected the workshop and main website to the same shopping cart, so customers can return from the workshop directly to the regular checkout.
+- Preserved the existing official-store ordering flow, product data, promotion rules, and Google order integration.
+
 ## 2026-12-14
 
 ### Mobile Ordering Experience Update

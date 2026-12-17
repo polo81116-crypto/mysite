@@ -486,6 +486,28 @@ function CoffeeReviewAwardCard() {
 
 export default function CaobanCoffeeHomepage() {
   const [cart, setCart] = useState(readSavedCart);
+  useEffect(() => {
+    const refreshCart = (event) => {
+      const shouldRefresh = event.type === "pageshow"
+        ? event.persisted
+        : event.key === cartStorageKey || event.key === null;
+      if (shouldRefresh) setCart(readSavedCart());
+    };
+
+    window.addEventListener("storage", refreshCart);
+    window.addEventListener("pageshow", refreshCart);
+
+    if (new URLSearchParams(window.location.search).get("from") === "game") {
+      requestAnimationFrame(() => {
+        document.getElementById("cart")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+
+    return () => {
+      window.removeEventListener("storage", refreshCart);
+      window.removeEventListener("pageshow", refreshCart);
+    };
+  }, []);
   const [pickupMethod, setPickupMethod] = useState("7-11 賣貨便");
   const [selectedProductCategory, setSelectedProductCategory] = useState("全部商品");
   const [selectedPackages, setSelectedPackages] = useState(() => Object.fromEntries(products.map((product) => [product.id, product.packageOptions[0]])));
@@ -918,6 +940,7 @@ export default function CaobanCoffeeHomepage() {
             <div className="mt-8 flex flex-col gap-4 sm:flex-row">
               <a href="#products" className="inline-flex items-center justify-center rounded-full bg-[#f3c178] px-7 py-4 font-bold text-[#2a1a10] shadow-xl transition hover:scale-105">開始選購 <ChevronRight className="ml-2 h-5 w-5" /></a>
               <a href="#cart" className="inline-flex items-center justify-center rounded-full border border-white/30 px-7 py-4 font-semibold text-white transition hover:bg-white/10">查看購物車</a>
+              <a href={`${import.meta.env.BASE_URL}game.html`} className="inline-flex items-center justify-center rounded-full border border-[#f3c178] px-7 py-4 font-bold text-[#f3c178] transition hover:bg-white/10">進入虛擬咖啡工坊</a>
             </div>
           </motion.div>
           <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8 }} className="relative">
