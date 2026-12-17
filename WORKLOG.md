@@ -18,6 +18,7 @@ This file tracks project changes, deployment notes, and version updates.
 - Kept the `加入購物車` action fixed at the bottom of the selected-product panel so it remains reachable without scrolling through product details.
 - Increased mobile touch targets for product choices, specification controls, quantity input, and the cart shortcut.
 - Adjusted the mobile product-list/detail split for clearer item selection and reset the detail panel to its top when customers select another item.
+- Reduced virtual-workshop product typography and button proportions after device review, keeping touch controls usable while preventing the purchase button from covering specification choices.
 
 ## 2026-12-14
 
