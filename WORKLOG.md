@@ -19,6 +19,8 @@ This file tracks project changes, deployment notes, and version updates.
 - Increased mobile touch targets for product choices, specification controls, quantity input, and the cart shortcut.
 - Adjusted the mobile product-list/detail split for clearer item selection and reset the detail panel to its top when customers select another item.
 - Reduced virtual-workshop product typography and button proportions after device review, keeping touch controls usable while preventing the purchase button from covering specification choices.
+- Replaced the shrunken 16:9 workshop scene on touch devices with a dedicated full-size mobile storefront layout; the product picker, specifications, add-to-cart action, and cart now use most of the phone screen while the desktop scene remains unchanged.
+- Simplified the touch storefront again into a one-column shopping flow after live-device review: products are selected above their settings, while the cart no longer competes for the same small screen area.
 
 ## 2026-12-14
 
