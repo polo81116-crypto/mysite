@@ -210,13 +210,6 @@ const products = (adminCatalog.products?.length ? adminCatalog.products : fallba
 
 const productCategoryTabs = ["全部商品", ...new Set([...categories.map((category) => category.title), ...products.map((product) => product.category)])];
 const emptyProductCategories = ["單一極致產區", "Coffee Review評分豆"];
-const flavorFinderOptions = [
-  { id: "chocolate", label: "醇厚可可", description: "想喝濃郁、厚實的咖啡", pattern: /可可|巧克力|厚實|醇厚|深焙|中深/ },
-  { id: "nutty", label: "堅果焦糖", description: "喜歡堅果、焦糖與甜香", pattern: /堅果|焦糖|麥香|甜濃縮|喜拉朵/ },
-  { id: "floral", label: "花香柑橘", description: "喜歡清新花香、明亮柑橘", pattern: /花香|茉莉|柑橘|耶加雪菲|檸檬/ },
-  { id: "fruity", label: "果香甜感", description: "想試試莓果、果韻或特殊發酵", pattern: /莓果|果香|酒香|發酵|日曬|果乾/ },
-  { id: "smooth", label: "柔順回甘", description: "日常耐喝、不酸澀、口感滑順", pattern: /滑順|順口|回甘|不酸|曼巴|梅德琳/ },
-];
 const fallbackInfoSlides = [
   { title: "本月行事曆", image: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1600&q=80" },
   { title: "商品組合特惠", image: "https://images.unsplash.com/photo-1517705008128-361805f42e86?auto=format&fit=crop&w=1600&q=80" },
@@ -517,7 +510,6 @@ export default function CaobanCoffeeHomepage() {
   }, []);
   const [pickupMethod, setPickupMethod] = useState("7-11 賣貨便");
   const [selectedProductCategory, setSelectedProductCategory] = useState("全部商品");
-  const [selectedFlavor, setSelectedFlavor] = useState(null);
   const [selectedPackages, setSelectedPackages] = useState(() => Object.fromEntries(products.map((product) => [product.id, product.packageOptions[0]])));
   const [selectedGrinds, setSelectedGrinds] = useState(() => Object.fromEntries(products.map((product) => [product.id, product.grindOptions[0] || "不需研磨"])));
   const [checkoutForm, setCheckoutForm] = useState(readCheckoutDraft);
@@ -551,16 +543,7 @@ export default function CaobanCoffeeHomepage() {
   const checkoutDisabled = cart.length === 0 || isCheckoutBelowMinimum;
   const hasRecipientDetails = Boolean(checkoutForm.recipient.trim() && checkoutForm.phone.trim() && checkoutForm.email.trim());
   const hasDeliveryDetails = isStorePickup(pickupMethod) ? Boolean(checkoutForm.pickupStore.trim()) : Boolean(checkoutForm.deliveryAddress.trim());
-  const selectedFlavorOption = flavorFinderOptions.find((option) => option.id === selectedFlavor);
-  const flavorMatchedProducts = useMemo(() => {
-    if (!selectedFlavorOption) return products;
-    return products.filter((product) => selectedFlavorOption.pattern.test(`${product.name} ${product.taste} ${product.packageOptions.map((option) => option.label).join(" ")}`));
-  }, [selectedFlavorOption]);
-  const filteredProducts = selectedFlavorOption
-    ? flavorMatchedProducts
-    : selectedProductCategory === "全部商品"
-      ? products
-      : products.filter((product) => product.category === selectedProductCategory);
+  const filteredProducts = selectedProductCategory === "全部商品" ? products : products.filter((product) => product.category === selectedProductCategory);
   const currentSlide = infoSlides[currentInfoSlide];
   const storeConfig = storeDataConfigs[pickupMethod] || null;
   const loadedStores = useMemo(() => remoteStores[pickupMethod] || [], [remoteStores, pickupMethod]);
@@ -1012,31 +995,11 @@ export default function CaobanCoffeeHomepage() {
             </div>
             <div className="rounded-full bg-[#f3c178]/10 px-5 py-3 text-sm font-bold text-[#f3c178]">{cartCount} 件｜優惠後 {currency(cartTotal)}</div>
           </div>
-          <div className="mb-7 rounded-[2rem] border border-[#f3c178]/30 bg-gradient-to-br from-[#4c2c19] to-[#2d1b12] p-5 shadow-xl shadow-black/20 md:p-7">
-            <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-              <div>
-                <p className="text-xs font-bold tracking-[0.2em] text-[#f3c178]">FLAVOR FINDER</p>
-                <h3 className="mt-2 text-2xl font-black text-[#fff8ec]">不知道怎麼選？從喜歡的風味開始</h3>
-                <p className="mt-2 text-sm leading-6 text-[#dcc7ad]">點選一種風味，立即篩出適合你的豆款；熟客也能隨時切回全部商品。</p>
-              </div>
-              {selectedFlavorOption && <button type="button" onClick={() => setSelectedFlavor(null)} className="shrink-0 rounded-full border border-white/20 px-4 py-2 text-sm font-bold text-white transition hover:bg-white/10">查看全部商品</button>}
-            </div>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              {flavorFinderOptions.map((option) => {
-                const isSelected = selectedFlavor === option.id;
-                return <button key={option.id} type="button" onClick={() => { setSelectedFlavor(option.id); setSelectedProductCategory("全部商品"); requestAnimationFrame(() => document.getElementById("flavor-results")?.scrollIntoView({ behavior: "smooth", block: "start" })); }} className={`rounded-2xl border p-4 text-left transition focus:outline-none focus:ring-2 focus:ring-[#f3c178]/70 ${isSelected ? "border-[#f3c178] bg-[#f3c178] text-[#2a1a10] shadow-lg" : "border-white/15 bg-black/15 text-[#fff8ec] hover:border-[#f3c178]/70 hover:bg-white/10"}`}>
-                  <span className="block text-base font-black">{option.label}</span>
-                  <span className={`mt-2 block text-xs leading-5 ${isSelected ? "text-[#4b2916]" : "text-[#dcc7ad]"}`}>{option.description}</span>
-                </button>;
-              })}
-            </div>
-          </div>
           <div className="mb-6 flex gap-3 overflow-x-auto pb-2">
             {productCategoryTabs.map((category) => (
-              <button key={category} type="button" onClick={() => { setSelectedProductCategory(category); setSelectedFlavor(null); }} className={`shrink-0 rounded-full px-5 py-3 text-sm font-bold transition ${selectedProductCategory === category && !selectedFlavor ? "bg-[#f3c178] text-[#2a1a10]" : "bg-white/10 text-[#fff8ec] hover:bg-white/15"}`}>{category}</button>
+              <button key={category} type="button" onClick={() => setSelectedProductCategory(category)} className={`shrink-0 rounded-full px-5 py-3 text-sm font-bold transition ${selectedProductCategory === category ? "bg-[#f3c178] text-[#2a1a10]" : "bg-white/10 text-[#fff8ec] hover:bg-white/15"}`}>{category}</button>
             ))}
           </div>
-          {selectedFlavorOption && <div id="flavor-results" className="mb-5 rounded-2xl border border-[#f3c178]/30 bg-[#f3c178]/10 px-4 py-3 text-sm leading-6 text-[#fff1df]"><span className="font-black text-[#f3c178]">{selectedFlavorOption.label}</span>：找到 {filteredProducts.length} 款推薦商品，請從下方直接選購。</div>}
           <div className="mt-6 rounded-2xl border border-[#f3c178]/30 bg-black/20 px-4 py-3 text-sm leading-6 text-[#fff1df] md:hidden">
             <span className="font-bold text-[#f3c178]">手機快速選購：</span>直接按 ＋／－ 選擇數量；需要規格或研磨時再展開選擇即可。
           </div>
