@@ -13,7 +13,13 @@ const orderSubmitUiTimeoutMs = 4000;
 const cartStorageKey = "caoban-coffee-cart";
 const checkoutDraftStorageKey = "caoban-coffee-checkout-draft";
 const checkoutDraftMaxAgeMs = 24 * 60 * 60 * 1000;
-const emptyCheckoutForm = { pickupStore: "", deliveryAddress: "", recipient: "", phone: "", email: "", taxId: "", companyTitle: "", note: "", socialAccount: "" };
+const invoicePreview = import.meta.env.DEV;
+const invoiceLabels = {
+  ...(invoicePreview || import.meta.env.VITE_MOBILE_CARRIER === "true" ? { mobile: "手機條碼載具" } : {}),
+  paper: "個人發票（紙本隨貨附上）",
+  company: "公司戶發票（需統編及抬頭）",
+};
+const emptyCheckoutForm = { pickupStore: "", deliveryAddress: "", recipient: "", phone: "", email: "", invoiceType: "", carrierNumber: "", taxId: "", companyTitle: "", note: "", socialAccount: "" };
 const sevenElevenStoresJsonUrl = `${import.meta.env.BASE_URL}stores.json`;
 const familyMartStoresJsonUrl = `${import.meta.env.BASE_URL}family-stores.json`;
 const coffeeReviewAwardImage = `${import.meta.env.BASE_URL}images/coffee-review-award.png`;
@@ -317,7 +323,10 @@ function readCheckoutDraft() {
       localStorage.removeItem(checkoutDraftStorageKey);
       return emptyCheckoutForm;
     }
-    return Object.fromEntries(Object.keys(emptyCheckoutForm).map((field) => [field, typeof draft.form[field] === "string" ? draft.form[field] : ""]));
+const form = Object.fromEntries(Object.keys(emptyCheckoutForm).map((field) => [field, typeof draft.form[field] === "string" ? draft.form[field] : ""]));
+    form.carrierNumber = "";
+    form.invoiceType = form.taxId || form.companyTitle ? "company" : "";
+    return form;
   } catch {
     return emptyCheckoutForm;
   }
@@ -520,6 +529,11 @@ export default function CaobanCoffeeHomepage() {
   const [showOrderConfirm, setShowOrderConfirm] = useState(false);
   const [orderSubmitStatus, setOrderSubmitStatus] = useState("idle");
   const [checkoutErrors, setCheckoutErrors] = useState({});
+  const invoice = checkoutForm.invoiceType;
+  const invoiceError =
+    !Object.hasOwn(invoiceLabels, invoice) ? "請選擇發票方式" :
+    invoice === "mobile" && !/^\/[A-Z0-9.+-]{7}$/.test(checkoutForm.carrierNumber) ? "請輸入 / 加 7 碼英數字或符號（+、-、.）" :
+    invoice === "company" && (!/^\d{8}$/.test(checkoutForm.taxId) || !checkoutForm.companyTitle.trim()) ? "請填寫 8 碼統一編號及公司抬頭" : "";
   const [isFloatingCartHidden, setIsFloatingCartHidden] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches);
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -569,7 +583,7 @@ export default function CaobanCoffeeHomepage() {
 
   useEffect(() => {
     if (Object.values(checkoutForm).some(Boolean)) {
-      localStorage.setItem(checkoutDraftStorageKey, JSON.stringify({ savedAt: Date.now(), form: checkoutForm }));
+      localStorage.setItem(checkoutDraftStorageKey, JSON.stringify({ savedAt: Date.now(), form: { ...checkoutForm, carrierNumber: "" } }));
     } else {
       localStorage.removeItem(checkoutDraftStorageKey);
     }
@@ -654,6 +668,7 @@ export default function CaobanCoffeeHomepage() {
       errors.pickupStore = "請從門市清單選擇有效的 7-11 門市，避免賣貨便店號空白";
     }
 
+    if (invoiceError) errors.invoice = invoiceError;
     setCheckoutErrors(errors);
     return Object.keys(errors).length === 0;
   }
@@ -780,6 +795,8 @@ export default function CaobanCoffeeHomepage() {
       totalNumber: cartTotal,
       taxId: checkoutForm.taxId,
       companyTitle: checkoutForm.companyTitle,
+      invoiceType: invoice,
+      carrierNumber: invoice === "mobile" ? checkoutForm.carrierNumber : "",
       note: checkoutForm.note,
       socialAccount: checkoutForm.socialAccount,
       myshipRecipientName: checkoutForm.recipient,
@@ -800,6 +817,7 @@ export default function CaobanCoffeeHomepage() {
   }
 
   async function submitOrder() {
+    if (invoicePreview || invoiceError) return;
     if (cart.length === 0 || orderSubmitStatus === "submitting") return;
     if (cartTotal < minimumCheckoutTotal) return;
     try {
@@ -1166,11 +1184,11 @@ export default function CaobanCoffeeHomepage() {
           <aside className="rounded-[2rem] bg-[#8a603b] p-7 text-white shadow-xl md:p-10">
             <p className="text-sm font-bold tracking-[0.3em] text-[#f3c178]">CHECKOUT</p><h2 className="mt-2 text-3xl font-bold">超商取貨結帳</h2>
             <div className="mt-5 grid grid-cols-4 gap-2" aria-label="結帳步驟">
-              {[{ label: "商品", done: cart.length > 0 }, { label: "配送", done: Boolean(pickupMethod) }, { label: "資料", done: hasRecipientDetails && hasDeliveryDetails }, { label: "確認", done: false }].map((step, index) => (
+              {[{ label: "商品", done: cart.length > 0 }, { label: "配送", done: Boolean(pickupMethod) }, { label: "資料", done: !invoiceError && hasRecipientDetails && hasDeliveryDetails }, { label: "確認", done: false }].map((step, index) => (
                 <div key={step.label} className={`rounded-xl px-2 py-2 text-center text-xs font-bold ${step.done ? "bg-[#f3c178] text-[#2a1a10]" : "bg-white/10 text-[#fff1df]"}`}><span className="mr-1 opacity-70">{index + 1}</span>{step.label}</div>
               ))}
             </div>
-            <p className="mt-3 text-sm text-[#fff1df]">{cart.length === 0 ? "先選擇商品加入購物車。" : !hasDeliveryDetails ? "下一步：選擇配送方式與取貨門市／收件地址。" : !hasRecipientDetails ? "下一步：填寫收件人、手機與 Email。" : "資料已備妥，請確認總計後送出訂單。"}</p>
+            <p className="mt-3 text-sm text-[#fff1df]">{cart.length === 0 ? "先選擇商品加入購物車。" : !hasDeliveryDetails ? "下一步：選擇配送方式與取貨門市／收件地址。" : !hasRecipientDetails ? "下一步：填寫收件人、手機與 Email。" : invoiceError || "資料已備妥，請確認總計後送出訂單。"}</p>
             <div className="mt-5 rounded-2xl border border-[#f3c178]/30 bg-[#f3c178]/10 p-4 text-[#fff1df]"><p className="text-sm font-bold text-[#f3c178]">優惠活動</p><ul className="mt-2 space-y-1 text-sm leading-7"><li>• 全館商品 8.5 折優惠</li><li>• 7-11 運費 38 元、全家運費 65 元、順豐運費 100 元</li><li>• 折扣後滿 1,000 元享免運</li><li className="font-bold text-[#ffcfca]">• 超商寄件限重 5 公斤；超過請拆成多筆訂單，或改選順豐快遞。</li><li>超商與順豐貨到付款皆可填寫，取貨或收件時再付款。</li></ul></div>
             <div className="mt-8 space-y-4">
               {pickupMethodOptions.map((method) => (<button key={method} type="button" onClick={() => handlePickupMethodChange(method)} className={`flex w-full items-center justify-between rounded-2xl border px-5 py-4 text-left font-bold transition ${pickupMethod === method ? "border-[#f3c178] bg-[#f3c178] text-[#2a1a10]" : "border-white/20 bg-white/10 text-white hover:bg-white/15"}`}><span className="inline-flex items-center"><MapPin className="mr-2 h-5 w-5" />{method}</span><ChevronRight className="h-5 w-5" /></button>))}
@@ -1202,8 +1220,27 @@ export default function CaobanCoffeeHomepage() {
                   {checkoutErrors.pickupStore && <p className="mt-2 text-sm font-bold text-[#ffcfca]">{checkoutErrors.pickupStore}</p>}
                 </div>}
                 <p className="text-xs leading-6 text-[#fff1df]">購物車與已填資料只會暫存在此裝置的瀏覽器中，送出訂單後會自動清除。</p>
-                <div className="rounded-2xl border border-white/15 bg-white/10 p-4"><p className="text-sm font-bold text-[#f3c178]">發票資訊</p><p className="mt-1 text-xs leading-6 text-[#fff1df]">目前是免用統一發票，有需要的請留下統一編號及抬頭，會隨貨附上。</p></div>
-                <div className="grid gap-4 md:grid-cols-2"><input type="text" placeholder="統一編號" value={checkoutForm.taxId} onChange={(event) => handleCheckoutForm("taxId", event.target.value)} className="w-full rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none" /><input type="text" placeholder="公司抬頭" value={checkoutForm.companyTitle} onChange={(event) => handleCheckoutForm("companyTitle", event.target.value)} className="w-full rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none" /></div>
+                  <fieldset id="invoice" className="min-w-0 space-y-3 rounded-2xl border border-[#f3c178]/60 bg-[#382113]/30 p-4">
+                    <legend className="px-2 font-bold text-[#ffe2ac]">統一發票（必選）</legend>
+                    <p className="text-sm">本店開立統一發票，請選擇發票方式。</p>
+                    {invoicePreview && <p className="text-sm">試用版，僅供預覽，不會送出訂單或開立發票。</p>}
+                    {Object.entries(invoiceLabels).map(([key, label]) => (
+                      <label key={key} className={`flex cursor-pointer items-center gap-3 rounded-xl p-3 ${invoice === key ? "bg-[#f3c178] font-bold text-[#321d10]" : "bg-white/10"}`}>
+                        <input type="radio" name="invoice" value={key} checked={invoice === key} className="size-5 accent-[#542e18]"
+                          onChange={() => setCheckoutForm(current => ({ ...current, invoiceType: key, carrierNumber: "", taxId: "", companyTitle: "" }))} />
+                        {label}
+                      </label>
+                    ))}
+                    {invoice === "mobile" && <label className="block text-sm">
+                      請填寫發票 App 顯示的手機條碼，不是手機號碼。存入載具後不另附紙本。
+                      <input aria-label="手機條碼" autoComplete="off" spellCheck={false} placeholder="/ABC+123" className="mt-2 w-full rounded-xl bg-white px-4 py-3 text-base text-[#321d10]" value={checkoutForm.carrierNumber}
+                        onChange={e => handleCheckoutForm("carrierNumber", e.target.value.trim().toUpperCase())} />
+                    </label>}
+                    {checkoutErrors.invoice && invoiceError && <p role="alert" className="font-bold text-[#ffcfca]">{invoiceError}</p>}
+                  </fieldset>
+                {invoice === "company" && (
+                <div className="grid gap-4 md:grid-cols-2"><input type="text" inputMode="numeric" placeholder="統一編號（8 碼）" value={checkoutForm.taxId} onChange={(event) => handleCheckoutForm("taxId", event.target.value)} className="w-full rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none" /><input type="text" placeholder="公司抬頭" value={checkoutForm.companyTitle} onChange={(event) => handleCheckoutForm("companyTitle", event.target.value)} className="w-full rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none" /></div>
+                )}
                 <input type="text" placeholder="其他資訊（FB / LINE / IG 帳號，可留空）" value={checkoutForm.socialAccount} onChange={(event) => handleCheckoutForm("socialAccount", event.target.value)} className="w-full rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none" />
                 <textarea placeholder="訂單備註" value={checkoutForm.note} onChange={(event) => handleCheckoutForm("note", event.target.value)} rows={4} className="w-full rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none" />
                 <div className="rounded-2xl border border-white/15 bg-white/10 p-4 text-xs leading-6 text-[#fff1df]">
@@ -1226,7 +1263,7 @@ export default function CaobanCoffeeHomepage() {
           <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-[2rem] bg-[#fff8ec] p-6 text-[#2a1a10] shadow-2xl md:p-8">
             <div className="flex items-start justify-between gap-4 border-b border-[#dccbb2] pb-5"><div><p className="text-sm font-bold tracking-[0.3em] text-[#8a603b]">{orderSubmitStatus === "success" ? "ORDER COMPLETE" : "ORDER CONFIRM"}</p><h2 className="mt-2 text-3xl font-bold">{orderSubmitStatus === "success" ? "訂購完成" : "請確認訂單內容"}</h2><p className="mt-2 text-sm leading-6 text-[#66513f]">{orderSubmitStatus === "success" ? "謝謝您的訂購，我們已收到您的咖啡訂單，接下來會用心為您準備每一份香氣。" : "確認商品、收件資料與取貨門市無誤後，再送出訂單。"}</p></div><button type="button" onClick={orderSubmitStatus === "success" ? closeOrderComplete : () => setShowOrderConfirm(false)} className="rounded-full bg-[#efe2cf] px-4 py-2 text-sm font-bold text-[#5a341d]">關閉</button></div>
             <div className="mt-6 space-y-4">{cart.map((item) => (<div key={item.cartId} className="rounded-2xl bg-[#f6efe4] p-4"><div className="flex justify-between gap-4"><div><p className="font-bold">{item.name}</p><p className="mt-1 text-sm text-[#66513f]">{item.packageLabel}</p><p className="mt-1 text-sm text-[#66513f]">{item.grindLabel}</p></div><div className="text-right"><p className="font-bold">{currency(item.price)} × {item.quantity}</p><p className="mt-1 text-sm text-[#8a603b]">{currency(item.price * item.quantity)}</p></div></div></div>))}</div>
-            <div className="mt-6 grid gap-4 md:grid-cols-2"><div className="rounded-2xl border border-[#dccbb2] bg-white p-5"><p className="font-bold text-[#8a603b]">收件資料</p><div className="mt-3 space-y-2 text-sm leading-6 text-[#5c4531]"><p>收件人：{checkoutForm.recipient || "尚未填寫"}</p><p>手機：{checkoutForm.phone || "尚未填寫"}</p><p>Email：{checkoutForm.email || "尚未填寫"}</p><p>配送方式：{pickupMethod}</p>{isStorePickup(pickupMethod) ? <p>取貨門市：{checkoutForm.pickupStore || "尚未選擇"}</p> : <p>收件地址：{checkoutForm.deliveryAddress || "尚未填寫"}</p>}<p className="mt-3 rounded-xl bg-[#f6efe4] px-3 py-2 text-xs font-bold text-[#8a603b]">{isStorePickup(pickupMethod) ? "超商取貨為貨到付款，取貨時再付款。" : "順豐快遞貨到付款，送達時再付款。"}</p></div></div><div className="rounded-2xl border border-[#dccbb2] bg-white p-5"><p className="font-bold text-[#8a603b]">發票與備註</p><div className="mt-3 space-y-2 text-sm leading-6 text-[#5c4531]"><p>統一編號：{checkoutForm.taxId || "無"}</p><p>公司抬頭：{checkoutForm.companyTitle || "無"}</p><p>備註：{checkoutForm.note || "無"}</p><p>其他資訊：{checkoutForm.socialAccount || "無"}</p></div></div></div>
+            <div className="mt-6 grid gap-4 md:grid-cols-2"><div className="rounded-2xl border border-[#dccbb2] bg-white p-5"><p className="font-bold text-[#8a603b]">收件資料</p><div className="mt-3 space-y-2 text-sm leading-6 text-[#5c4531]"><p>收件人：{checkoutForm.recipient || "尚未填寫"}</p><p>手機：{checkoutForm.phone || "尚未填寫"}</p><p>Email：{checkoutForm.email || "尚未填寫"}</p><p>配送方式：{pickupMethod}</p>{isStorePickup(pickupMethod) ? <p>取貨門市：{checkoutForm.pickupStore || "尚未選擇"}</p> : <p>收件地址：{checkoutForm.deliveryAddress || "尚未填寫"}</p>}<p className="mt-3 rounded-xl bg-[#f6efe4] px-3 py-2 text-xs font-bold text-[#8a603b]">{isStorePickup(pickupMethod) ? "超商取貨為貨到付款，取貨時再付款。" : "順豐快遞貨到付款，送達時再付款。"}</p></div></div><div className="rounded-2xl border border-[#dccbb2] bg-white p-5"><p className="font-bold text-[#8a603b]">發票與備註</p><div className="mt-3 space-y-2 text-sm leading-6 text-[#5c4531]"><p>發票方式：{invoiceLabels[invoice]} {checkoutForm.carrierNumber}</p>{invoice === "company" && <><p>統一編號：{checkoutForm.taxId || "無"}</p><p>公司抬頭：{checkoutForm.companyTitle || "無"}</p></>}<p>備註：{checkoutForm.note || "無"}</p><p>其他資訊：{checkoutForm.socialAccount || "無"}</p></div></div></div>
             <div className="mt-6 rounded-2xl bg-[#2a1a10] p-5 text-white"><div className="flex justify-between text-sm text-[#fff1df]"><span>商品原價</span><span>{currency(cartSubtotal)}</span></div><div className="mt-3 flex justify-between text-sm font-bold text-[#7CFFB2]"><span>{globalDiscountLabel}</span><span>- {currency(globalDiscountAmount)}</span></div><div className="mt-3 flex justify-between text-sm text-[#fff1df]"><span>折扣後小計</span><span>{currency(discountedSubtotal)}</span></div><div className="mt-3 flex justify-between text-sm text-[#fff1df]"><span>配送運費</span><span>{shippingFee === 0 ? "免運" : currency(shippingFee)}</span></div><div className="mt-4 flex justify-between border-t border-white/20 pt-4 text-2xl font-bold"><span>總計</span><span>{currency(cartTotal)}</span></div></div>
             {orderSubmitStatus === "success" && <div className="mt-6 rounded-[2rem] border border-[#b8d8ba] bg-[#e8f5e9] p-6 text-center text-[#2e7d32]"><p className="text-2xl font-black">訂單已順利送出</p><p className="mt-3 text-sm font-bold leading-7">感謝您把今天的咖啡時光交給豆之楓企業社。訂單明細將寄到您的 Email，我們也會同步收到通知並盡快為您安排出貨。</p><p className="mt-3 text-sm leading-7 text-[#3d6b40]">願這份咖啡，在抵達您手中時，剛好成為生活裡最舒服的一段香氣。</p></div>}
             {orderSubmitStatus === "error" && <div className="mt-6 rounded-2xl bg-[#fff0f0] p-4 text-sm font-bold leading-7 text-[#9f2a2a]">訂單送出失敗，請稍後再試，或改用蝦皮商城下單。</div>}
@@ -1235,7 +1272,7 @@ export default function CaobanCoffeeHomepage() {
                 <button type="button" onClick={closeOrderComplete} className="inline-flex w-full max-w-sm items-center justify-center rounded-full bg-[#8a603b] px-6 py-4 font-bold text-white transition hover:scale-[1.02]">關閉視窗</button>
               </div>
             ) : (
-              <div className="mt-6 flex flex-col gap-3 sm:flex-row"><button type="button" onClick={() => setShowOrderConfirm(false)} className="inline-flex flex-1 items-center justify-center rounded-full border border-[#8a603b]/30 px-6 py-4 font-bold text-[#5a341d]">返回修改</button><button type="button" onClick={submitOrder} disabled={orderSubmitStatus === "submitting"} className={`inline-flex flex-1 items-center justify-center rounded-full px-6 py-4 font-bold text-white transition ${orderSubmitStatus === "submitting" ? "bg-[#8a603b]/60" : "bg-[#8a603b] hover:scale-[1.02]"}`}>{orderSubmitStatus === "submitting" ? "訂單送出中…" : "確認送出訂單"}</button></div>
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row"><button type="button" onClick={() => setShowOrderConfirm(false)} className="inline-flex flex-1 items-center justify-center rounded-full border border-[#8a603b]/30 px-6 py-4 font-bold text-[#5a341d]">返回修改</button><button type="button" onClick={submitOrder} disabled={invoicePreview || orderSubmitStatus === "submitting"} className={`inline-flex flex-1 items-center justify-center rounded-full px-6 py-4 font-bold text-white transition ${orderSubmitStatus === "submitting" ? "bg-[#8a603b]/60" : "bg-[#8a603b] hover:scale-[1.02]"}`}>{orderSubmitStatus === "submitting" ? "訂單送出中…" : invoicePreview ? "試用版不送出" : "確認送出訂單"}</button></div>
             )}
           </div>
         </div>

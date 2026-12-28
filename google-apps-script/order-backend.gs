@@ -210,16 +210,23 @@ function setupProperties() {
   });
 }
 
-function getElectronicInvoiceRecord() {
+function getElectronicInvoiceRecord(payload = {}) {
+  const type = cleanText(payload.invoiceType);
+  const labels = { mobile: "手機條碼載具", paper: "紙本隨貨附上", company: "公司戶發票" };
+  if (type && !Object.prototype.hasOwnProperty.call(labels, type)) throw new Error("發票方式錯誤");
+  const code = cleanText(payload.carrierNumber).toUpperCase();
+  if (type === "mobile" ? !/^\/[A-Z0-9.+-]{7}$/.test(code) : !!code) throw new Error("載具資料錯誤");
+  if (type === "company" && (!/^\d{8}$/.test(cleanText(payload.taxId)) || !cleanText(payload.companyTitle))) throw new Error("公司資料不完整");
+  if (type && type !== "company" && (payload.taxId || payload.companyTitle)) throw new Error("發票資料衝突");
   const properties = PropertiesService.getScriptProperties();
   const enabled = properties.getProperty(E_INVOICE.ENABLED_PROPERTY) === "true";
   const provider = cleanText(properties.getProperty(E_INVOICE.PROVIDER_PROPERTY));
   return {
-    status: enabled ? "待開立" : "功能已隱藏（待啟用）",
+    status: enabled || type ? "待開立" : "功能已隱藏（待啟用）",
     provider,
-    invoiceType: "",
-    carrierType: "",
-    carrierNumber: "",
+    invoiceType: labels[type] || "",
+    carrierType: type === "mobile" ? "手機條碼" : "",
+    carrierNumber: code,
     issuedAt: "",
     errorMessage: "",
   };
@@ -531,7 +538,7 @@ function recalculateOrderTotals(payload) {
 }
 
 function buildOrderRow(orderId, createdAt, payload) {
-  const electronicInvoice = getElectronicInvoiceRecord();
+  const electronicInvoice = getElectronicInvoiceRecord(payload);
   return [
     orderId,
     createdAt,
