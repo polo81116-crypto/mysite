@@ -7,7 +7,7 @@ import siteContent from "./site-content.json";
 const shopeeUrl = "https://shopee.tw/caobancoffee";
 const contactLinks = [
   {
-    label: "LINE 官方", url: "", color: "#06a94f",
+    label: "LINE 官方", url: "https://line.me/R/ti/p/%40902evypk", color: "#06a94f",
     icon: <><path fill="white" d="M16 5C8.8 5 4 9.2 4 14.6c0 4.7 4.1 8.5 10 9.3l-.5 3.1c-.2 1.2 1 .9 2.2.3C22 24 28 19.5 28 14.6 28 9.2 23.1 5 16 5Z"/><text x="16" y="17" fill="#087c40" textAnchor="middle" fontSize="7" fontWeight="900">LINE</text></>,
   },
   {
