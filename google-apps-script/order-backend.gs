@@ -277,7 +277,7 @@ function doPost(e) {
     } else {
       sheet.getRange(sheet.getLastRow(), shippedIndex + 1).setValue("\u672a\u51fa\u8ca8");
       sheet.getRange(sheet.getLastRow(), exportedAtIndex + 1).clearContent();
-      sheet.getRange(sheet.getLastRow(), exportStatusIndex + 1).setValue("\u9806\u8c50\u5feb\u905e");
+      sheet.getRange(sheet.getLastRow(), exportStatusIndex + 1).setValue(isSelfPickup(payload) ? "待約自取" : "\u9806\u8c50\u5feb\u905e");
     }
     appendShipmentPrintRow(orderId, createdAt, payload, "\u672a\u51fa\u8ca8", exportedAt);
     appendShipmentSortRow(orderId, createdAt, payload, "\u672a\u51fa\u8ca8", exportedAt ? "\u5df2\u532f\u51fa" : "\u5f85\u8655\u7406");
@@ -460,6 +460,8 @@ function validatePayload(payload) {
   ];
   if (isStorePickupPayload(payload)) {
     requiredFields.push(["pickupStore", "pickupStore"]);
+  } else if (isSelfPickup(payload)) {
+    if (!["取貨時付款", "先轉帳"].includes(payload.pickupPayment)) throw new Error("自取付款方式錯誤");
   } else {
     requiredFields.push(["deliveryAddress", "deliveryAddress"]);
   }
@@ -523,7 +525,7 @@ function recalculateOrderTotals(payload) {
   const discount = Math.round(trustedItems.filter((item) => !item.excludeGlobalDiscount).reduce((sum, item) => sum + item.lineTotal, 0) * 0.15);
   const discountedSubtotal = subtotal - discount;
   const method = cleanText(payload.shippingMethod || payload.pickupMethod);
-  const baseShipping = method.indexOf("7-11") !== -1 ? 38 : method.indexOf("全家") !== -1 ? 65 : 100;
+  const baseShipping = isSelfPickup(payload) ? 0 : method.indexOf("7-11") !== -1 ? 38 : method.indexOf("全家") !== -1 ? 65 : 120;
   const shippingFee = discountedSubtotal >= 1000 ? 0 : baseShipping;
   const total = discountedSubtotal + shippingFee;
   if (total < 100) throw new Error("Order total does not meet the minimum amount.");
@@ -1383,7 +1385,7 @@ function applyShipmentCategoryDropdown(sheet, headers) {
   const maxRows = Math.max(sheet.getMaxRows() - 1, 1);
   const rule = SpreadsheetApp
     .newDataValidation()
-    .requireValueInList(["7-11", "\u5168\u5bb6", "\u9806\u8c50", "\u672a\u5206\u985e"], true)
+    .requireValueInList(["7-11", "\u5168\u5bb6", "\u9806\u8c50", "\u672a\u5206\u985e", "預約自取"], true)
     .setAllowInvalid(false)
     .build();
 
@@ -2046,6 +2048,8 @@ function getShipmentCategory(payload) {
 }
 
 function getShipmentCarrier(payload) {
+  if (isSelfPickup(payload)) return "預約自取";
+  if (getShippingMethod(payload).includes("順豐")) return "順豐";
   const text = [
     getShippingMethod(payload),
     payload.pickupStore,
@@ -2068,6 +2072,7 @@ function getShipmentCarrier(payload) {
 }
 
 function getShipmentActionLabel(payload) {
+  if (isSelfPickup(payload)) return "LINE 確認自取";
   const category = getShipmentCategory(payload);
 
   if (category.indexOf("7-11") !== -1) {
@@ -2098,6 +2103,7 @@ function buildShipmentMethodColumns(payload) {
 }
 
 function getShipmentDestination(payload) {
+  if (isSelfPickup(payload)) return "LINE 約定時間與地點";
   if (isStorePickupPayload(payload)) {
     const storeParts = [
       cleanText(payload.pickupStore),
@@ -2110,6 +2116,7 @@ function getShipmentDestination(payload) {
 }
 
 function getDefaultShipmentProcessStatus(payload) {
+  if (isSelfPickup(payload)) return "待約自取";
   return isStorePickupPayload(payload) ? "\u5f85\u532f\u51fa" : "\u5f85\u5b89\u6392\u9806\u8c50";
 }
 
@@ -2136,7 +2143,11 @@ function isSevenElevenPayload(payload) {
 }
 
 function isStorePickupPayload(payload) {
-  return getShipmentCarrier(payload) !== "\u9806\u8c50";
+  return !isSelfPickup(payload) && getShipmentCarrier(payload) !== "順豐";
+}
+
+function isSelfPickup(payload) {
+  return getShippingMethod(payload) === "預約自取";
 }
 
 function normalizePhone(value) {
