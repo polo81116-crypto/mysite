@@ -4,7 +4,35 @@ import { motion } from "framer-motion";
 import adminCatalog from "./admin-products.json";
 import siteContent from "./site-content.json";
 
-const shopeeUrl = "https://shopee.tw/caobancoffee?categoryId=100629&entryPoint=ShopByPDP&itemId=49107641936&upstream=search";
+const shopeeUrl = "https://shopee.tw/caobancoffee";
+const contactLinks = [
+  {
+    label: "LINE 官方", url: "", color: "#06a94f",
+    icon: <><path fill="white" d="M16 5C8.8 5 4 9.2 4 14.6c0 4.7 4.1 8.5 10 9.3l-.5 3.1c-.2 1.2 1 .9 2.2.3C22 24 28 19.5 28 14.6 28 9.2 23.1 5 16 5Z"/><text x="16" y="17" fill="#087c40" textAnchor="middle" fontSize="7" fontWeight="900">LINE</text></>,
+  },
+  {
+    label: "Facebook", url: "https://www.facebook.com/CAOBANCOFFEE", color: "#0866ff",
+    icon: <path fill="white" d="M18 28V17h4l.6-4.5H18V10c0-1.4.5-2.2 2.4-2.2H23V4.1c-.8-.1-2-.3-3.6-.3-4 0-6.4 2.4-6.4 6.4v2.3H9V17h4v11Z"/>,
+  },
+  {
+    label: "蝦皮賣場", url: shopeeUrl, color: "#e84623",
+    icon: <g stroke="white" strokeWidth="1.9" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M7 10h18l-1 16H8zM12 10V8a4 4 0 0 1 8 0v2"/><path d="M19 14c-5-2.5-9 2-3 4s2 6-3 4"/></g>,
+  },
+];
+
+function ContactLinks() {
+  return (
+    <div role="group" aria-label="聯絡豆之楓與逛賣場" className="flex flex-wrap gap-2">
+      {contactLinks.filter(link => link.url).map(({label, url, color, icon}) => (
+        <a key={label} href={url} target="_blank" rel="noopener noreferrer" aria-label={label + "（另開分頁）"}
+          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-[#dccbb2] bg-[#fffbf4] px-2 py-2 text-xs font-bold text-[#392318] shadow-sm transition hover:bg-[#ffe6bd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#cf8735] max-sm:flex-col sm:flex-none sm:px-3 sm:text-sm">
+          <svg viewBox="0 0 32 32" aria-hidden="true" className="size-7 shrink-0 rounded-full" style={{backgroundColor:color}}>{icon}</svg>
+          {label}
+        </a>
+      ))}
+    </div>
+  );
+}
 const orderApiUrl = "https://script.google.com/macros/s/AKfycbzfN28njwcJeZssEQV5HJnZ7Z9Z-dPmIVP0WNLBZNQz7VUG9VewI6hl29-0ivpJ_DiPQA/exec";
 const minimumCheckoutTotal = 100;
 const globalDiscountRate = 0.15;
@@ -936,7 +964,7 @@ export default function CaobanCoffeeHomepage() {
       )}
       <section className="relative overflow-hidden bg-gradient-to-br from-[#2a1a10] via-[#4b2d1a] to-[#8a603b] text-[#fff8ec]">
         <FloatingIcons />
-        <nav className="relative z-10 mx-auto flex max-w-7xl items-center justify-between px-6 py-6">
+        <nav className="relative z-10 mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-6">
           <div className="flex items-center gap-3">
             <img src={brandLogoImage} alt="豆之楓企業社 LOGO" className="h-20 w-20 rounded-xl bg-white object-contain p-1 shadow-lg" />
             <div>
@@ -944,9 +972,9 @@ export default function CaobanCoffeeHomepage() {
               <h1 className="text-xl font-semibold">豆之楓企業社</h1>
             </div>
           </div>
-          <div className="hidden items-center gap-3 md:flex">
-            <a href="#cart" className="inline-flex items-center rounded-full border border-white/20 px-5 py-2 text-sm font-semibold text-white"><ShoppingCart className="mr-2 h-4 w-4" /> 購物車 {cartCount}</a>
-            <a href={shopeeUrl} target="_blank" rel="noreferrer" className="rounded-full bg-[#f3c178] px-5 py-2 text-sm font-semibold text-[#2a1a10] shadow-lg transition hover:scale-105">前往蝦皮商城</a>
+          <div className="flex w-full flex-wrap items-center gap-3 lg:w-auto">
+            <div className="flex-1"><ContactLinks /></div>
+            <a href="#cart" className="hidden items-center rounded-full border border-white/20 px-5 py-2 text-sm font-semibold text-white md:inline-flex"><ShoppingCart className="mr-2 h-4 w-4" /> 購物車 {cartCount}</a>
           </div>
         </nav>
         <div className="relative z-10 mx-auto grid max-w-7xl gap-10 px-6 pb-20 pt-10 md:grid-cols-[1.1fr_0.9fr] md:items-center md:pt-16">
@@ -1287,6 +1315,7 @@ export default function CaobanCoffeeHomepage() {
               <h3 className="font-bold text-[#8a603b]">商家與客服</h3>
               <p className="mt-2">負責廠商：{storeLegalInfo.businessName}</p>
               <p className="mt-1">{storeLegalInfo.customerService}</p>
+              <div className="mt-4"><ContactLinks /></div>
             </article>
             <article className="rounded-2xl border border-[#dccbb2] bg-white p-5 text-sm leading-7 text-[#5c4531]">
               <h3 className="font-bold text-[#8a603b]">個資告知</h3>
