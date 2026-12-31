@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { MessageCircle } from "lucide-react";
 import { Award, Bean, ChevronRight, Coffee, Filter, MapPin, Minus, Plus, ShoppingCart, Trash2, X } from "lucide-react";
 import { motion } from "framer-motion";
 import adminCatalog from "./admin-products.json";
@@ -19,6 +20,62 @@ const contactLinks = [
     icon: <g stroke="white" strokeWidth="1.9" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M7 10h18l-1 16H8zM12 10V8a4 4 0 0 1 8 0v2"/><path d="M19 14c-5-2.5-9 2-3 4s2 6-3 4"/></g>,
   },
 ];
+
+function FloatingContact() {
+  const [visible, setVisible] = useState(false);
+  const [open, setOpen] = useState(false);
+  const root = useRef(null);
+  const trigger = useRef(null);
+  useEffect(() => {
+    const update = () => {
+      const show = document.querySelector("main nav").getBoundingClientRect().bottom < 0 &&
+        document.getElementById("cart").getBoundingClientRect().top > window.innerHeight;
+      setVisible(show);
+      if (!show) setOpen(false);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(document.querySelector("main"));
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    const outside = e => { if (!root.current?.contains(e.target)) setOpen(false); };
+    const escape = e => {
+      if (e.key === "Escape") { setOpen(false); trigger.current?.focus(); }
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+  if (!visible) return null;
+  return (
+    <div ref={root} className="fixed left-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 md:left-6 md:bottom-6">
+      <button ref={trigger} type="button" aria-expanded={open} aria-controls="contact-panel"
+        aria-label={open ? "收起聯絡選單" : "聯絡豆之楓"}
+        onClick={() => setOpen(v => !v)}
+        className="flex h-12 min-w-12 flex-col items-center justify-center rounded-full border border-[#fff0ce] bg-[#f3c178] text-[11px] font-bold leading-tight text-[#321d10] shadow-lg md:flex-row md:gap-2 md:px-4 md:text-sm">
+        {open ? <X size={19} /> : <MessageCircle size={19} />}
+        {open ? "收起" : "聯絡"}
+      </button>
+      <div id="contact-panel" hidden={!open} onClick={() => setOpen(false)}
+        className="absolute bottom-14 left-0 w-max max-w-[calc(100vw-1.5rem)] rounded-2xl bg-[#fff8ec] p-2 shadow-xl">
+        <ContactLinks />
+      </div>
+    </div>
+  );
+}
 
 function ContactLinks() {
   return (
@@ -871,11 +928,12 @@ export default function CaobanCoffeeHomepage() {
 
   return (
     <main className="min-h-screen bg-[#f6efe4] text-[#2a1a10]">
+      {!showOrderConfirm && (!cart.length || isFloatingCartHidden) && <FloatingContact />}
       {cart.length > 0 && !showOrderConfirm && isFloatingCartHidden && (
         <button
           type="button"
           onClick={() => setIsFloatingCartHidden(false)}
-          className="fixed inset-x-3 bottom-3 z-40 inline-flex items-center justify-center rounded-full bg-[#2a1a10] px-4 py-3 text-sm font-bold text-white shadow-2xl transition hover:bg-[#4b2d1a] md:inset-x-auto md:bottom-auto md:right-6 md:top-24"
+          className="fixed left-[4.25rem] right-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 inline-flex min-h-12 items-center justify-center rounded-full bg-[#2a1a10] px-2 py-3 text-xs font-bold text-white shadow-2xl transition hover:bg-[#4b2d1a] md:inset-x-auto md:bottom-auto md:right-6 md:top-24 md:px-4 md:text-sm"
           aria-label="顯示已選購商品"
         >
           <ShoppingCart className="mr-2 h-4 w-4" />
