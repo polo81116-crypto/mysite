@@ -308,7 +308,9 @@ const flavorNotes = {
   "yirgacheffe-washed-drip": "花香柑橘・清爽茶感",
 };
 
-function PriceSummary({count, subtotal, discount, method, fee, compact = false}) {
+const freeShippingThreshold = 1000;
+
+function PriceSummary({count, subtotal, discount, method, fee, remaining, compact = false}) {
   const shipping = !count ? "尚未計算" : fee ? currency(fee) : "免運";
   return (
     <dl className={compact ? "space-y-1 text-sm" : "space-y-3"}>
@@ -316,6 +318,12 @@ function PriceSummary({count, subtotal, discount, method, fee, compact = false})
       <div className="flex justify-between"><dt>{globalDiscountLabel}</dt><dd>− {currency(discount)}</dd></div>
       <div className="flex justify-between font-bold"><dt>商品折後小計</dt><dd>{currency(subtotal-discount)}</dd></div>
       <div className="flex flex-wrap justify-between gap-x-2"><dt>預估運費 · {method}</dt><dd>{shipping}</dd></div>
+      {count > 0 && method !== selfPickup && (
+        <div role="status" className="rounded-xl bg-[#fff0d5] px-3 py-2 text-sm font-bold text-[#713b13]">
+          <dt className="sr-only">免運提醒</dt>
+          <dd>{remaining > 0 ? <>折後再滿 <strong className="text-base">{currency(remaining)}</strong> 就享免運！</> : "已達免運門檻，本單免運！"}</dd>
+        </div>
+      )}
       <div className={`flex justify-between border-t border-current/20 pt-2 font-bold ${compact ? "text-base" : "text-xl"}`}><dt>預估應付</dt><dd>{currency(subtotal-discount+fee)}</dd></div>
     </dl>
   );
@@ -533,7 +541,6 @@ console.assert(products.filter((product) => product.category === "Coffee Review�
 console.assert(products.some((product) => product.id === "shopee-medium-dark-half-lb" && product.weight === "半磅裝 / 227g"), "Half-pound commercial bean product should exist.");
 console.assert(products.filter((product) => product.category === "精品咖啡豆").length === 2, "Premium coffee bean category should contain two products.");
 console.assert(products.filter((product) => product.category === "配方豆專區").length === 2, "Formula blend category should contain two grouped products.");
-console.assert(products.find((product) => product.id === "formula-blend-series-copy")?.packageOptions[0]?.price === 520 && !products.find((product) => product.id === "formula-blend-series-copy")?.packageOptions[0]?.salePrice, "炎之家配方 should use its regular $520 price.");
 console.assert(products.find((product) => product.id === "formula-blend-series")?.packageOptions.length === 4, "Formula blend grouped product should contain four options.");
 console.assert(products.find((product) => product.id === "formula-blend-series-half")?.packageOptions.length === 4, "Formula blend half-pound grouped product should contain four options.");
 console.assert(infoSlides.length === 3, "Info carousel should contain three slides.");
@@ -665,7 +672,8 @@ export default function CaobanCoffeeHomepage() {
     [cart]
   );
   const baseShippingFee = shippingFeesByMethod[pickupMethod] ?? shippingFeesByMethod["7-11 賣貨便"];
-  const shippingFee = useMemo(() => (cart.length === 0 ? 0 : freeShippingSubtotal >= 1000 ? 0 : baseShippingFee), [baseShippingFee, cart.length, freeShippingSubtotal]);
+  const remaining = Math.max(0, freeShippingThreshold - freeShippingSubtotal);
+  const shippingFee = cart.length && remaining > 0 ? baseShippingFee : 0;
   const cartTotal = useMemo(() => discountedSubtotal + shippingFee, [discountedSubtotal, shippingFee]);
   const isCheckoutBelowMinimum = cart.length > 0 && cartTotal < minimumCheckoutTotal;
   const checkoutDisabled = cart.length === 0 || isCheckoutBelowMinimum;
@@ -673,7 +681,7 @@ export default function CaobanCoffeeHomepage() {
   const collecting = pickupMethod === selfPickup;
   const [payment, setPayment] = useState("取貨時付款");
   const hasDeliveryDetails = collecting || (isStorePickup(pickupMethod) ? Boolean(checkoutForm.pickupStore.trim()) : Boolean(checkoutForm.deliveryAddress.trim()));
-  const totals = {count: cartCount, subtotal: cartSubtotal, discount: globalDiscountAmount, method: pickupMethod, fee: shippingFee};
+  const totals = {count: cartCount, subtotal: cartSubtotal, discount: globalDiscountAmount, method: pickupMethod, fee: shippingFee, remaining};
   const filteredProducts = products.filter(product => selectedProductCategory === "全部商品" ||
     (selectedProductCategory === "咖啡豆" ? product.category !== "濾掛咖啡" : product.category === selectedProductCategory));
   const currentSlide = infoSlides[currentInfoSlide];
@@ -967,10 +975,10 @@ export default function CaobanCoffeeHomepage() {
     <main className="min-h-screen bg-[#f6efe4] text-[#2a1a10]">
       {!showOrderConfirm && (!cart.length || isFloatingCartHidden) && <FloatingContact />}
       {cartCount > 0 && !showOrderConfirm && !atCheckout && isFloatingCartHidden && (
-        <div className="fixed left-[4.25rem] right-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex min-h-12 items-center justify-between gap-1 rounded-full bg-[#2a1a10] pl-3 pr-1 text-xs font-bold text-white shadow-2xl ring-1 ring-[#e8c89d]/50 md:left-auto md:right-6 md:gap-5 md:pl-5 md:text-sm">
-          <span aria-live="polite">已選 {cartCount} 件 · 商品折後 {currency(discountedSubtotal)}</span>
-          <button type="button" aria-label="查看明細" onClick={() => setIsFloatingCartHidden(false)} className="min-h-11 shrink-0 px-1 text-[#ffda99] underline underline-offset-4">明細</button>
-          <a href="#cart" className="shrink-0 rounded-full bg-[#f3c178] px-4 py-3 text-[#2a1a10]">結帳</a>
+        <div className="fixed left-[4.25rem] right-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex min-h-16 items-center justify-between gap-1 rounded-full bg-[#2a1a10] pl-4 pr-2 text-sm font-bold text-white shadow-2xl ring-1 ring-[#e8c89d]/50 md:left-auto md:right-6 md:min-h-12 md:gap-5 md:pl-5 md:pr-1">
+          <span aria-live="polite">已選 {cartCount} 件<span className="hidden md:inline"> · </span><span className="block md:inline">商品折後 <strong className="text-base text-[#ffda99] md:text-sm md:text-white">{currency(discountedSubtotal)}</strong></span></span>
+          <button type="button" aria-label="查看明細" onClick={() => setIsFloatingCartHidden(false)} className="min-h-12 min-w-11 shrink-0 px-1 text-[#ffda99] underline underline-offset-4 md:min-h-11 md:min-w-0">明細</button>
+          <a href="#cart" className="shrink-0 rounded-full bg-[#f3c178] px-5 py-3 text-base text-[#2a1a10] min-[360px]:px-6 md:px-4 md:text-sm">結帳</a>
         </div>
       )}
 
@@ -1130,7 +1138,7 @@ export default function CaobanCoffeeHomepage() {
                         </div>
                       )}
                       <div className="col-span-2 flex items-center justify-between border-t border-white/10 pt-2">
-                        <span className="text-xs font-bold text-[#ffcfca]">{product.excludeGlobalDiscount ? "不另享 8.5 折" : "結帳再享 8.5 折"}{product.excludeFreeShipping && " · 不累計免運"}</span>
+                        <span className="text-xs font-bold text-[#ffcfca]">{hasSelectedPackageSale && selectedPackage.salePrice && "限時特價 · "}{product.excludeGlobalDiscount ? "不另享 8.5 折" : "結帳再享 8.5 折"}{product.excludeFreeShipping && " · 不累計免運"}</span>
                         {isSoldOut ? <span className="rounded-full bg-white/20 px-4 py-2 text-sm font-bold text-white/70">售完</span> : <div className="flex items-center shrink-0 gap-3 rounded-full bg-white/10 p-1"><button type="button" onClick={() => quantity > 0 && updateQuantity(cartId, quantity - 1)} disabled={quantity === 0} className="rounded-full bg-white p-3 text-[#2a1a10] disabled:cursor-not-allowed disabled:opacity-40" aria-label={`減少 ${product.name} 數量`}><Minus className="h-4 w-4" /></button><span className="w-7 text-center font-bold text-white">{quantity}</span><button type="button" onClick={() => quantity > 0 ? updateQuantity(cartId, quantity + 1) : addToCart(product)} className="rounded-full bg-[#f3c178] p-3 text-[#2a1a10]" aria-label={`增加 ${product.name} 數量`}><Plus className="h-4 w-4" /></button></div>}
                       </div>
                     </article>

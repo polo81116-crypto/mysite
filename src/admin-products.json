@@ -4,7 +4,7 @@
       "id": "formula-blend-series-copy",
       "status": "active",
       "discountPercent": 0,
-      "excludeGlobalDiscount": false,
+      "excludeGlobalDiscount": true,
       "excludeFreeShipping": false,
       "category": "商用優選豆",
       "name": "炎之家配方",
@@ -13,7 +13,8 @@
       "packageOptions": [
         {
           "label": "【中深】炎之家配方",
-          "price": 520
+          "price": 520,
+          "salePrice": 399
         }
       ],
       "grindOptions": [
