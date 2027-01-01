@@ -93,14 +93,13 @@ function ContactLinks() {
 const orderApiUrl = "https://script.google.com/macros/s/AKfycbzfN28njwcJeZssEQV5HJnZ7Z9Z-dPmIVP0WNLBZNQz7VUG9VewI6hl29-0ivpJ_DiPQA/exec";
 const minimumCheckoutTotal = 100;
 const globalDiscountRate = 0.15;
-const globalDiscountLabel = "全館 8.5 折優惠";
 const orderSubmitUiTimeoutMs = 4000;
 const cartStorageKey = "caoban-coffee-cart";
 const checkoutDraftStorageKey = "caoban-coffee-checkout-draft";
 const checkoutDraftMaxAgeMs = 24 * 60 * 60 * 1000;
 const invoicePreview = import.meta.env.DEV;
 const invoiceLabels = {
-  ...(invoicePreview || import.meta.env.VITE_MOBILE_CARRIER === "true" ? { mobile: "手機條碼載具" } : {}),
+  ...(import.meta.env.VITE_MOBILE_CARRIER === "true" ? { mobile: "手機條碼載具" } : {}),
   paper: "個人發票（紙本隨貨附上）",
   company: "公司戶發票（需統編及抬頭）",
 };
@@ -299,7 +298,28 @@ const products = (adminCatalog.products?.length ? adminCatalog.products : fallba
     supplierInfo: product.supplierInfo || "豆之楓企業社",
   }));
 
-const productCategoryTabs = ["全部商品", ...new Set([...categories.map((category) => category.title), ...products.map((product) => product.category)])];
+const productCategoryTabs = ["全部商品", ...new Set(products.map(p => p.category))];
+const discountExceptions = products.filter(p => p.excludeGlobalDiscount).map(p => p.name);
+const shippingExceptions = products.filter(p => p.excludeFreeShipping).map(p => p.name);
+const globalDiscountLabel = discountExceptions.length ? "指定商品 8.5 折" : "全館 8.5 折優惠";
+const flavorNotes = {
+  "golden-mandheling-drip": "厚實可可・焦糖甜感",
+  "blue-mountain-flavor-drip": "柔順堅果・可可",
+  "yirgacheffe-washed-drip": "花香柑橘・清爽茶感",
+};
+
+function PriceSummary({count, subtotal, discount, method, fee, compact = false}) {
+  const shipping = !count ? "尚未計算" : fee ? currency(fee) : "免運";
+  return (
+    <dl className={compact ? "space-y-1 text-sm" : "space-y-3"}>
+      <div className="flex justify-between"><dt>商品金額</dt><dd>{currency(subtotal)}</dd></div>
+      <div className="flex justify-between"><dt>{globalDiscountLabel}</dt><dd>− {currency(discount)}</dd></div>
+      <div className="flex justify-between font-bold"><dt>商品折後小計</dt><dd>{currency(subtotal-discount)}</dd></div>
+      <div className="flex flex-wrap justify-between gap-x-2"><dt>預估運費 · {method}</dt><dd>{shipping}</dd></div>
+      <div className={`flex justify-between border-t border-current/20 pt-2 font-bold ${compact ? "text-base" : "text-xl"}`}><dt>預估應付</dt><dd>{currency(subtotal-discount+fee)}</dd></div>
+    </dl>
+  );
+}
 const emptyProductCategories = ["單一極致產區", "Coffee Review評分豆"];
 const fallbackInfoSlides = [
   { title: "本月行事曆", image: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1600&q=80" },
@@ -314,7 +334,7 @@ const infoSlides = (siteContent.infoSlides?.length ? siteContent.infoSlides : fa
 
 const storeLegalInfo = {
   businessName: "豆之楓企業社",
-  customerService: "請於訂單備註留下 LINE / IG / Email，客服會依訂單資訊與您聯繫。",
+  customerService: "訂單聯繫使用手機或 Email。社群帳號與訂單備註皆為選填，不必重複留下聯絡資料。",
   privacy: "您填寫的姓名、電話、Email、取貨門市、收件地址、發票與備註資料，僅用於訂單處理、配送、付款確認、售後服務與依法保存交易紀錄。除配送、付款、系統服務或依法令要求外，不會任意提供第三人。",
   returns: "網路訂購商品依消費者保護法通訊交易規定辦理。咖啡屬食品，若商品已拆封、已研磨客製、因保存不當變質，可能不適用七日猶豫期退貨；若收到商品有瑕疵、破損或品項錯誤，請保留外箱與商品狀態並盡快聯繫客服。",
   shipping: "目前提供 7-11 賣貨便、全家店到店、順豐快遞貨到付款與預約自取。超商門市資料可能因物流端更新而變動，實際可寄送門市以物流服務當下資料為準。",
@@ -622,7 +642,13 @@ export default function CaobanCoffeeHomepage() {
     !Object.hasOwn(invoiceLabels, invoice) ? "請選擇發票方式" :
     invoice === "mobile" && !/^\/[A-Z0-9.+-]{7}$/.test(checkoutForm.carrierNumber) ? "請輸入 / 加 7 碼英數字或符號（+、-、.）" :
     invoice === "company" && (!/^\d{8}$/.test(checkoutForm.taxId) || !checkoutForm.companyTitle.trim()) ? "請填寫 8 碼統一編號及公司抬頭" : "";
-  const [isFloatingCartHidden, setIsFloatingCartHidden] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches);
+  const [isFloatingCartHidden, setIsFloatingCartHidden] = useState(true);
+  const [atCheckout, setAtCheckout] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => setAtCheckout(entry.isIntersecting));
+    observer.observe(document.getElementById("cart"));
+    return () => observer.disconnect();
+  }, []);
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const cartSubtotal = useMemo(() => cart.reduce((sum, item) => sum + item.price * item.quantity, 0), [cart]);
@@ -647,7 +673,9 @@ export default function CaobanCoffeeHomepage() {
   const collecting = pickupMethod === selfPickup;
   const [payment, setPayment] = useState("取貨時付款");
   const hasDeliveryDetails = collecting || (isStorePickup(pickupMethod) ? Boolean(checkoutForm.pickupStore.trim()) : Boolean(checkoutForm.deliveryAddress.trim()));
-  const filteredProducts = selectedProductCategory === "全部商品" ? products : products.filter((product) => product.category === selectedProductCategory);
+  const totals = {count: cartCount, subtotal: cartSubtotal, discount: globalDiscountAmount, method: pickupMethod, fee: shippingFee};
+  const filteredProducts = products.filter(product => selectedProductCategory === "全部商品" ||
+    (selectedProductCategory === "咖啡豆" ? product.category !== "濾掛咖啡" : product.category === selectedProductCategory));
   const currentSlide = infoSlides[currentInfoSlide];
   const storeConfig = storeDataConfigs[pickupMethod] || null;
   const loadedStores = useMemo(() => remoteStores[pickupMethod] || [], [remoteStores, pickupMethod]);
@@ -938,22 +966,18 @@ export default function CaobanCoffeeHomepage() {
   return (
     <main className="min-h-screen bg-[#f6efe4] text-[#2a1a10]">
       {!showOrderConfirm && (!cart.length || isFloatingCartHidden) && <FloatingContact />}
-      {cart.length > 0 && !showOrderConfirm && isFloatingCartHidden && (
-        <button
-          type="button"
-          onClick={() => setIsFloatingCartHidden(false)}
-          className="fixed left-[4.25rem] right-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 inline-flex min-h-12 items-center justify-center rounded-full bg-[#2a1a10] px-2 py-3 text-xs font-bold text-white shadow-2xl transition hover:bg-[#4b2d1a] md:inset-x-auto md:bottom-auto md:right-6 md:top-24 md:px-4 md:text-sm"
-          aria-label="顯示已選購商品"
-        >
-          <ShoppingCart className="mr-2 h-4 w-4" />
-          {cartCount} 件｜總計 {currency(cartTotal)}<span className="ml-2 text-[#f3c178]">查看購物車</span>
-        </button>
+      {cartCount > 0 && !showOrderConfirm && !atCheckout && isFloatingCartHidden && (
+        <div className="fixed left-[4.25rem] right-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex min-h-12 items-center justify-between gap-1 rounded-full bg-[#2a1a10] pl-3 pr-1 text-xs font-bold text-white shadow-2xl ring-1 ring-[#e8c89d]/50 md:left-auto md:right-6 md:gap-5 md:pl-5 md:text-sm">
+          <span aria-live="polite">已選 {cartCount} 件 · 商品折後 {currency(discountedSubtotal)}</span>
+          <button type="button" aria-label="查看明細" onClick={() => setIsFloatingCartHidden(false)} className="min-h-11 shrink-0 px-1 text-[#ffda99] underline underline-offset-4">明細</button>
+          <a href="#cart" className="shrink-0 rounded-full bg-[#f3c178] px-4 py-3 text-[#2a1a10]">結帳</a>
+        </div>
       )}
 
-      {cart.length > 0 && !showOrderConfirm && !isFloatingCartHidden && (
+      {cartCount > 0 && !showOrderConfirm && !atCheckout && !isFloatingCartHidden && (
         <aside
           aria-label="已選購商品"
-          className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-md rounded-2xl border border-[#dccbb2] bg-[#fff8ec]/95 p-3 text-[#2a1a10] shadow-2xl backdrop-blur md:inset-x-auto md:bottom-auto md:right-6 md:top-24 md:w-96 md:p-4"
+          className="fixed max-h-[85dvh] overflow-y-auto inset-x-3 bottom-3 z-40 mx-auto max-w-md rounded-2xl border border-[#dccbb2] bg-[#fff8ec]/95 p-3 text-[#2a1a10] shadow-2xl backdrop-blur md:inset-x-auto md:bottom-auto md:right-6 md:top-24 md:w-96 md:p-4"
         >
           <div className="flex items-center justify-between gap-3 md:items-start md:gap-4">
             <div>
@@ -962,7 +986,7 @@ export default function CaobanCoffeeHomepage() {
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <div className="rounded-full bg-[#efe2cf] px-3 py-1 text-xs font-bold text-[#7a4c2b] md:text-sm">
-                {cartCount} 件｜{currency(cartTotal)}
+                {cartCount} 件商品
               </div>
               <button
                 type="button"
@@ -975,7 +999,7 @@ export default function CaobanCoffeeHomepage() {
             </div>
           </div>
 
-          <div className="mt-2 flex gap-2 overflow-x-auto pb-1 md:mt-3 md:block md:max-h-64 md:space-y-3 md:overflow-y-auto md:pr-1">
+          <div className="mt-2 max-h-[32dvh] space-y-2 overflow-y-auto md:max-h-64">
             {cart.map((item) => (
               <div key={item.cartId} className="grid min-w-[220px] grid-cols-[40px_1fr_auto] gap-2 rounded-xl bg-[#f6efe4] p-2 md:min-w-0 md:grid-cols-[56px_1fr_auto] md:gap-3">
                 <img src={item.image} alt={item.name} className="h-10 w-10 rounded-lg bg-white object-cover md:h-14 md:w-14" />
@@ -1015,13 +1039,10 @@ export default function CaobanCoffeeHomepage() {
             ))}
           </div>
 
-          <div className="mt-2 grid grid-cols-[1fr_auto] items-center gap-3 border-t border-[#dccbb2] pt-2 md:mt-4 md:block md:pt-3">
-            <div className="hidden items-center justify-between text-sm text-[#66513f] md:flex">
-              <span>優惠後含運</span>
-              <span className="text-lg font-black text-[#2a1a10]">{currency(cartTotal)}</span>
-            </div>
+          <div className="mt-3 space-y-3 border-t border-[#dccbb2] pt-3">
+            <PriceSummary {...totals} compact />
             <a
-              href="#cart"
+              href="#cart" onClick={() => setIsFloatingCartHidden(true)}
               className="inline-flex w-full items-center justify-center rounded-full bg-[#2a1a10] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#4b2d1a] md:mt-3 md:py-3"
             >
               前往結帳 <ShoppingCart className="ml-2 h-4 w-4" />
@@ -1033,89 +1054,52 @@ export default function CaobanCoffeeHomepage() {
         <FloatingIcons />
         <nav className="relative z-10 mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-6">
           <div className="flex items-center gap-3">
-            <img src={brandLogoImage} alt="豆之楓企業社 LOGO" className="h-20 w-20 rounded-xl bg-white object-contain p-1 shadow-lg" />
+            <img src={brandLogoImage} alt="豆之楓企業社 LOGO" className="size-14 md:size-20 rounded-xl bg-white object-contain p-1 shadow-lg" />
             <div>
-              <p className="text-sm tracking-[0.28em] text-[#e8c89d]">DOU ZHI FENG COFFEE</p>
+              <p className="text-[10px] tracking-[0.16em] md:text-sm text-[#e8c89d]">DOU ZHI FENG COFFEE</p>
               <h1 className="text-xl font-semibold">豆之楓企業社</h1>
             </div>
           </div>
-          <div className="flex w-full flex-wrap items-center gap-3 lg:w-auto">
+          <div className="hidden md:flex w-full flex-wrap items-center gap-3 lg:w-auto">
             <div className="flex-1"><ContactLinks /></div>
             <a href="#cart" className="hidden items-center rounded-full border border-white/20 px-5 py-2 text-sm font-semibold text-white md:inline-flex"><ShoppingCart className="mr-2 h-4 w-4" /> 購物車 {cartCount}</a>
           </div>
+          <a href="#cart" aria-label="購物車" className="flex items-center gap-1 p-2 md:hidden"><ShoppingCart size={21}/>{cartCount}</a>
         </nav>
-        <div className="relative z-10 mx-auto grid max-w-7xl gap-10 px-6 pb-20 pt-10 md:grid-cols-[1.1fr_0.9fr] md:items-center md:pt-16">
+        <div className="relative z-10 mx-auto grid max-w-7xl gap-10 px-6 pb-8 pt-2 md:pb-20 md:pt-10 md:grid-cols-[1.1fr_0.9fr] md:items-center md:pt-16">
           <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
-            <p className="mb-4 inline-flex rounded-full border border-[#f3c178]/40 px-4 py-2 text-sm text-[#f3c178]">ABOUT DOU ZHI FENG</p>
-            <p className="text-lg font-bold tracking-[0.18em] text-[#f3c178] md:text-xl">關於豆之楓企業社</p>
+            <p className="text-sm font-bold tracking-wider text-[#f3c178]">{globalDiscountLabel} · 折後滿 $1,000 免運</p>
             <h2 className="mt-3 max-w-3xl text-4xl font-black leading-[1.2] tracking-tight md:text-6xl">把一杯好咖啡<br /><span className="text-[#f3c178]">帶進每一天</span></h2>
-            <div className="mt-6 max-w-2xl border-l-2 border-[#f3c178]/70 pl-5 text-lg leading-8 text-[#f8e7cf]"><p>咖啡不只是風味，更是日常裡值得被好好對待的片刻。</p><p className="mt-3 text-base leading-7 text-[#e8d7bf]">我們精選多國產區生豆，以穩定烘焙、專業研磨與真誠服務，讓每一杯都保有乾淨香氣、平衡口感與溫暖回甘。</p></div>
-            <div className="mt-8 flex flex-col gap-4 sm:flex-row">
-              <a href="#products" className="inline-flex items-center justify-center rounded-full bg-[#f3c178] px-7 py-4 font-bold text-[#2a1a10] shadow-xl transition hover:scale-105">開始選購 <ChevronRight className="ml-2 h-5 w-5" /></a>
-              <a href="#cart" className="inline-flex items-center justify-center rounded-full border border-white/30 px-7 py-4 font-semibold text-white transition hover:bg-white/10">查看購物車</a>
-              <a href={`${import.meta.env.BASE_URL}game.html`} className="inline-flex items-center justify-center rounded-full border border-[#f3c178] px-7 py-4 font-bold text-[#f3c178] transition hover:bg-white/10">進入虛擬咖啡工坊</a>
+            <div className="mt-7 grid max-w-md grid-cols-2 gap-3">
+              <a href="#products" onClick={() => setSelectedProductCategory("濾掛咖啡")} className="flex items-center justify-center gap-2 rounded-full bg-[#f3c178] py-4 text-sm font-bold text-[#2a1a10] shadow-lg sm:text-base"><Coffee size={18}/>選濾掛咖啡</a>
+              <a href="#products" onClick={() => setSelectedProductCategory("咖啡豆")} className="flex items-center justify-center gap-2 rounded-full border border-[#f3c178] py-4 text-sm font-bold sm:text-base"><Bean size={18}/>選咖啡豆</a>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-x-6 text-sm text-[#ffe2ac]">
+              <a className="py-3" href={contactLinks[0].url} target="_blank" rel="noreferrer">不知道怎麼選？問 LINE</a>
+              <a className="py-3" href={`${import.meta.env.BASE_URL}game.html`}>虛擬咖啡工坊 ›</a>
             </div>
           </motion.div>
           <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8 }} className="relative">
             <div className="absolute -inset-4 rounded-[2.5rem] bg-[#f3c178]/20 blur-2xl" />
-            <img src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1400&q=80" alt="咖啡豆與精品咖啡器材" className="relative h-[420px] w-full rounded-[2.5rem] object-cover shadow-2xl" />
+            <img src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1400&q=80" alt="咖啡豆與精品咖啡器材" className="relative h-44 md:h-[420px] w-full rounded-[2.5rem] object-cover shadow-2xl" />
           </motion.div>
         </div>
       </section>
 
-      <section className="bg-[#efe2cf] px-6 py-20">
+      <section id="products" className="bg-[#2a1a10] px-4 py-7 text-[#fff8ec] md:px-6 md:py-20">
         <div className="mx-auto max-w-7xl">
-          <div className="grid gap-10 md:grid-cols-[1fr_1.1fr] md:items-center">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 md:flex-row md:items-end">
             <div>
-              <p className="text-sm font-bold tracking-[0.3em] text-[#8a603b]">COFFEE REVIEW AWARDS</p>
-              <h2 className="mt-3 text-3xl font-bold md:text-5xl">Coffee Review 評鑑榮耀</h2>
-              <p className="mt-6 text-lg leading-9 text-[#5c4531]">Coffee Review 是國際知名精品咖啡評測平台，能獲得 90 分以上，代表咖啡在甜感、乾淨度、平衡與層次表現上，已達國際精品等級。</p>
-              <p className="mt-5 text-lg leading-9 text-[#5c4531]">豆之楓企業社累積多次 93、94 高分評測肯定，我們不追求過度華麗，而是專注於每一次沖煮都能呈現穩定、耐喝、具有記憶點的風味。</p>
-              <p className="mt-5 text-lg leading-9 text-[#5c4531]">希望讓更多人用合理價格，也能接觸真正具有國際精品水準的咖啡體驗。</p>
+              <h2 className="text-2xl font-bold md:text-5xl">選購咖啡</h2>
             </div>
-            <CoffeeReviewAwardCard />
+            <div className="text-sm font-bold text-[#f3c178]">{cartCount} 件｜商品折後 {currency(discountedSubtotal)}</div>
           </div>
-        </div>
-      </section>
-
-      <section className="relative overflow-hidden bg-[#f7efe3] px-6 py-16">
-        <div className="relative mx-auto max-w-7xl">
-          <div className="overflow-hidden rounded-[2.5rem] bg-white shadow-2xl ring-1 ring-[#dccbb2]">
-            <motion.div key={currentSlide.title} initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.45 }} className="relative min-h-[420px] overflow-hidden md:min-h-[620px]">
-              <img src={currentSlide.image} alt={currentSlide.title} className="absolute inset-0 h-full w-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/20 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-between gap-4 px-6 pb-8 pt-24 md:px-10">
-                <button type="button" onClick={() => setCurrentInfoSlide((current) => (current === 0 ? infoSlides.length - 1 : current - 1))} className="rounded-full border border-white/30 bg-black/20 px-5 py-3 font-bold text-white backdrop-blur-sm transition hover:bg-white/10">上一張</button>
-                <div className="flex gap-2">
-                  {infoSlides.map((slide, index) => (
-                    <button key={slide.title} type="button" onClick={() => setCurrentInfoSlide(index)} aria-label={`切換到 ${slide.title}`} className={`h-2.5 rounded-full transition-all ${currentInfoSlide === index ? "w-10 bg-white" : "w-2.5 bg-white/40"}`} />
-                  ))}
-                </div>
-                <button type="button" onClick={() => setCurrentInfoSlide((current) => (current === infoSlides.length - 1 ? 0 : current + 1))} className="rounded-full border border-white/30 bg-black/20 px-5 py-3 font-bold text-white backdrop-blur-sm transition hover:bg-white/10">下一張</button>
-              </div>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      <section id="products" className="bg-[#2a1a10] px-4 py-14 text-[#fff8ec] md:px-6 md:py-20">
-        <div className="mx-auto max-w-7xl">
-          <div className="mb-8 flex flex-col justify-between gap-5 md:flex-row md:items-end">
-            <div>
-              <p className="text-sm font-bold tracking-[0.3em] text-[#f3c178]">COFFEE ORDER LIST</p>
-              <h2 className="mt-3 text-3xl font-bold md:text-5xl">選擇咖啡豆</h2>
-              <p className="mt-4 max-w-2xl leading-7 text-[#dcc7ad]">我們相信，一杯真正好的咖啡，應該在第一口，就讓人記住。豆之楓企業社精選世界各地精品咖啡豆，從日常耐喝的中深焙，到具有花香、果韻與特殊發酵風味的精品豆款，皆以穩定烘焙與乾淨風味為核心。現在開始選購，挑選屬於你的風味。</p>
-            </div>
-            <div className="rounded-full bg-[#f3c178]/10 px-5 py-3 text-sm font-bold text-[#f3c178]">{cartCount} 件｜優惠後 {currency(cartTotal)}</div>
-          </div>
-          <div className="mb-6 flex gap-3 overflow-x-auto pb-2">
+          <div className="mb-4 grid grid-cols-2 gap-2 md:flex md:flex-wrap">
             {productCategoryTabs.map((category) => (
-              <button key={category} type="button" onClick={() => setSelectedProductCategory(category)} className={`shrink-0 rounded-full px-5 py-3 text-sm font-bold transition ${selectedProductCategory === category ? "bg-[#f3c178] text-[#2a1a10]" : "bg-white/10 text-[#fff8ec] hover:bg-white/15"}`}>{category}</button>
+              <button key={category} aria-pressed={selectedProductCategory === category} type="button" onClick={() => setSelectedProductCategory(category)} className={`shrink-0 rounded-full px-2 md:px-5 py-3 text-sm font-bold transition ${selectedProductCategory === category ? "bg-[#f3c178] text-[#2a1a10]" : "bg-white/10 text-[#fff8ec] hover:bg-white/15"}`}>{category}</button>
             ))}
           </div>
-          <div className="mt-6 rounded-2xl border border-[#f3c178]/30 bg-black/20 px-4 py-3 text-sm leading-6 text-[#fff1df] md:hidden">
-            <span className="font-bold text-[#f3c178]">手機快速選購：</span>直接按 ＋／－ 選擇數量；需要規格或研磨時再展開選擇即可。
-          </div>
+          <p className="mb-4 text-sm text-[#e8d7bf]">{selectedProductCategory === "咖啡豆" ? "咖啡豆全系列 · " : ""}選好規格後，按 ＋ 加入購物車。</p>
           {filteredProducts.length === 0 ? (
             <div className="rounded-[2rem] border border-white/10 bg-[#3a2518] p-10 text-center text-[#dcc7ad]">此分類目前暫時清空，後續可加入新品項。</div>
           ) : (
@@ -1131,11 +1115,12 @@ export default function CaobanCoffeeHomepage() {
                   const hasSelectedPackageSale = packageIsOnSale(selectedPackage, product);
                   const hasChoices = product.packageOptions.length > 1 || product.grindOptions.length > 0;
                   return (
-                    <article key={product.id} className="grid grid-cols-[76px_1fr] gap-3 rounded-3xl bg-[#3a2518] p-3 shadow-xl shadow-black/15 ring-1 ring-white/10">
+                    <article key={product.id} className="grid grid-cols-[76px_minmax(0,1fr)] gap-3 rounded-3xl bg-[#3a2518] p-3 shadow-xl shadow-black/15 ring-1 ring-white/10">
                       <img src={product.image} alt={product.name} className="h-[76px] w-[76px] rounded-2xl bg-white object-contain p-1.5" />
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-[#f3c178]">{product.category}</p>
-                        <h3 className="mt-1 truncate text-base font-bold text-[#fff8ec]">{product.name}</h3>
+                        {product.category !== "濾掛咖啡" && <p className="text-xs font-bold text-[#f3c178]">{product.category}</p>}
+                        <h3 className="mt-1 leading-snug text-base font-bold text-[#fff8ec]">{product.name}</h3>
+                        <p className="mt-1 text-sm text-[#edd1ad]">{flavorNotes[product.id] || product.taste.split(/[，。 (]/)[0]}</p>
                         <p className="mt-1 text-sm font-black text-[#f3c178]">{hasSelectedPackageSale && <span className="mr-1 text-xs font-normal text-[#dcc7ad] line-through">{currency(selectedPackage.price)}</span>}{currency(selectedFinalPrice)} <span className="text-xs font-medium text-[#dcc7ad]">／{selectedPackage.label}</span></p>
                       </div>
                       {hasChoices && (
@@ -1144,9 +1129,9 @@ export default function CaobanCoffeeHomepage() {
                           {product.grindOptions.length > 0 && <select aria-label={`${product.name} 研磨方式`} value={selectedGrind} onChange={(event) => handleGrindChange(product.id, event.target.value)} className="w-full rounded-xl border border-white/10 bg-white/10 px-3 py-2.5 text-sm text-white outline-none focus:border-[#f3c178]">{product.grindOptions.map((option) => <option key={option} value={option} className="text-black">{option}</option>)}</select>}
                         </div>
                       )}
-                      <div className="col-span-2 flex items-center justify-between border-t border-white/10 pt-3">
-                        <span className="text-xs font-bold text-[#ffcfca]">{!product.excludeGlobalDiscount ? "結帳再享 8.5 折" : ""}</span>
-                        {isSoldOut ? <span className="rounded-full bg-white/20 px-4 py-2 text-sm font-bold text-white/70">售完</span> : <div className="flex items-center gap-3 rounded-full bg-white/10 p-1"><button type="button" onClick={() => quantity > 0 && updateQuantity(cartId, quantity - 1)} disabled={quantity === 0} className="rounded-full bg-white p-2 text-[#2a1a10] disabled:cursor-not-allowed disabled:opacity-40" aria-label={`減少 ${product.name} 數量`}><Minus className="h-4 w-4" /></button><span className="w-7 text-center font-bold text-white">{quantity}</span><button type="button" onClick={() => quantity > 0 ? updateQuantity(cartId, quantity + 1) : addToCart(product)} className="rounded-full bg-[#f3c178] p-2 text-[#2a1a10]" aria-label={`增加 ${product.name} 數量`}><Plus className="h-4 w-4" /></button></div>}
+                      <div className="col-span-2 flex items-center justify-between border-t border-white/10 pt-2">
+                        <span className="text-xs font-bold text-[#ffcfca]">{product.excludeGlobalDiscount ? "不另享 8.5 折" : "結帳再享 8.5 折"}{product.excludeFreeShipping && " · 不累計免運"}</span>
+                        {isSoldOut ? <span className="rounded-full bg-white/20 px-4 py-2 text-sm font-bold text-white/70">售完</span> : <div className="flex items-center shrink-0 gap-3 rounded-full bg-white/10 p-1"><button type="button" onClick={() => quantity > 0 && updateQuantity(cartId, quantity - 1)} disabled={quantity === 0} className="rounded-full bg-white p-3 text-[#2a1a10] disabled:cursor-not-allowed disabled:opacity-40" aria-label={`減少 ${product.name} 數量`}><Minus className="h-4 w-4" /></button><span className="w-7 text-center font-bold text-white">{quantity}</span><button type="button" onClick={() => quantity > 0 ? updateQuantity(cartId, quantity + 1) : addToCart(product)} className="rounded-full bg-[#f3c178] p-3 text-[#2a1a10]" aria-label={`增加 ${product.name} 數量`}><Plus className="h-4 w-4" /></button></div>}
                       </div>
                     </article>
                   );
@@ -1174,7 +1159,7 @@ export default function CaobanCoffeeHomepage() {
                         <p className="mt-1 text-xs text-[#dcc7ad] md:hidden">{product.roast}｜{product.weight}</p>
                         <p className="mt-2 text-sm leading-6 text-[#f3c178]">{product.taste}</p>
                         <div className="mt-3 flex flex-wrap gap-2" aria-label={`${product.name} 風味標籤`}>{flavorTags(product).map((tag) => <span key={tag} className="rounded-full border border-[#f3c178]/40 bg-[#f3c178]/10 px-3 py-1 text-xs font-bold text-[#f6d7a6]">{tag}</span>)}</div>
-                        {!product.excludeGlobalDiscount && <p className="mt-3 inline-flex rounded-full bg-[#ffcfca] px-3 py-1 text-xs font-black text-[#5a241d]">全館 8.5 折・結帳自動優惠</p>}
+                        {!product.excludeGlobalDiscount && <p className="mt-3 inline-flex rounded-full bg-[#ffcfca] px-3 py-1 text-xs font-black text-[#5a241d]">8.5 折・結帳自動優惠</p>}
                         <div className="mt-4 hidden rounded-2xl border border-white/10 bg-black/10 p-4 md:block">
                           <p className="mb-3 text-xs font-bold tracking-[0.15em] text-[#dcc7ad]">各品項條列</p>
                           <div className="max-h-52 overflow-y-auto rounded-xl bg-white/5 p-3">
@@ -1212,7 +1197,7 @@ export default function CaobanCoffeeHomepage() {
                         <p className="mt-1 text-xs">保存：{product.storage}</p>
                         <p className="mt-1 text-xs">負責廠商：{product.supplierInfo}</p>
                       </div>
-                      <div>{hasSelectedPackageSale && <p className="text-sm text-[#dcc7ad] line-through">原價 {currency(selectedPackage.price)}</p>}<p className="text-2xl font-black text-[#f3c178]">{hasSelectedPackageSale && <span className="mr-2 text-sm">優惠價</span>}{currency(selectedFinalPrice)}</p>{hasSelectedPackageSale && <p className="mt-1 text-xs font-black text-[#ffcfca]">{selectedPackage.salePrice ? "限時優惠，不再套用全館 8.5 折" : `${productDiscount}% OFF`}</p>}{!product.excludeGlobalDiscount && <p className="mt-1 text-xs font-black text-[#ffcfca]">結帳再享 8.5 折優惠</p>}<p className="mt-1 text-xs text-[#dcc7ad]">{selectedPackage.label}</p>{product.grindOptions.length > 0 && <p className="mt-1 text-xs text-[#dcc7ad]">{selectedGrind}</p>}</div>
+                      <div>{hasSelectedPackageSale && <p className="text-sm text-[#dcc7ad] line-through">原價 {currency(selectedPackage.price)}</p>}<p className="text-2xl font-black text-[#f3c178]">{hasSelectedPackageSale && <span className="mr-2 text-sm">優惠價</span>}{currency(selectedFinalPrice)}</p>{hasSelectedPackageSale && <p className="mt-1 text-xs font-black text-[#ffcfca]">{selectedPackage.salePrice ? "限時優惠" : `${productDiscount}% OFF`}</p>}{!product.excludeGlobalDiscount && <p className="mt-1 text-xs font-black text-[#ffcfca]">結帳再享 8.5 折優惠</p>}<p className="mt-1 text-xs text-[#dcc7ad]">{selectedPackage.label}</p>{product.grindOptions.length > 0 && <p className="mt-1 text-xs text-[#dcc7ad]">{selectedGrind}</p>}</div>
                       <div className="flex items-center justify-start gap-3 md:justify-end">
                         {isSoldOut ? (
                           <button type="button" disabled className="inline-flex cursor-not-allowed items-center justify-center rounded-full bg-white/30 px-5 py-3 font-bold text-white/70">售完</button>
@@ -1235,6 +1220,47 @@ export default function CaobanCoffeeHomepage() {
           )}
         </div>
       </section>
+      <section className="bg-[#4b2d1a] px-6 py-10 text-white">
+        <div className="mx-auto max-w-7xl">
+          <h2 className="text-2xl font-bold">關於豆之楓企業社</h2>
+            <div className="mt-6 max-w-2xl border-l-2 border-[#f3c178]/70 pl-5 text-lg leading-8 text-[#f8e7cf]"><p>咖啡不只是風味，更是日常裡值得被好好對待的片刻。</p><p className="mt-3 text-base leading-7 text-[#e8d7bf]">我們精選多國產區生豆，以穩定烘焙、專業研磨與真誠服務，讓每一杯都保有乾淨香氣、平衡口感與溫暖回甘。</p></div>
+        </div>
+      </section>
+      <section className="bg-[#efe2cf] px-6 py-20">
+        <div className="mx-auto max-w-7xl">
+          <div className="grid gap-10 md:grid-cols-[1fr_1.1fr] md:items-center">
+            <div>
+              <p className="text-sm font-bold tracking-[0.3em] text-[#8a603b]">COFFEE REVIEW AWARDS</p>
+              <h2 className="mt-3 text-3xl font-bold md:text-5xl">Coffee Review 評鑑榮耀</h2>
+              <p className="mt-6 text-lg leading-9 text-[#5c4531]">Coffee Review 是國際知名精品咖啡評測平台，能獲得 90 分以上，代表咖啡在甜感、乾淨度、平衡與層次表現上，已達國際精品等級。</p>
+              <p className="mt-5 text-lg leading-9 text-[#5c4531]">豆之楓企業社累積多次 93、94 高分評測肯定，我們不追求過度華麗，而是專注於每一次沖煮都能呈現穩定、耐喝、具有記憶點的風味。</p>
+              <p className="mt-5 text-lg leading-9 text-[#5c4531]">希望讓更多人用合理價格，也能接觸真正具有國際精品水準的咖啡體驗。</p>
+            </div>
+            <CoffeeReviewAwardCard />
+          </div>
+        </div>
+      </section>
+
+      <section className="relative overflow-hidden bg-[#f7efe3] px-6 py-16">
+        <div className="relative mx-auto max-w-7xl">
+          <div className="overflow-hidden rounded-[2.5rem] bg-white shadow-2xl ring-1 ring-[#dccbb2]">
+            <motion.div key={currentSlide.title} initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.45 }} className="relative min-h-[420px] overflow-hidden md:min-h-[620px]">
+              <img src={currentSlide.image} alt={currentSlide.title} className="absolute inset-0 h-full w-full object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/20 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-between gap-4 px-6 pb-8 pt-24 md:px-10">
+                <button type="button" onClick={() => setCurrentInfoSlide((current) => (current === 0 ? infoSlides.length - 1 : current - 1))} className="rounded-full border border-white/30 bg-black/20 px-5 py-3 font-bold text-white backdrop-blur-sm transition hover:bg-white/10">上一張</button>
+                <div className="flex gap-2">
+                  {infoSlides.map((slide, index) => (
+                    <button key={slide.title} type="button" onClick={() => setCurrentInfoSlide(index)} aria-label={`切換到 ${slide.title}`} className={`h-2.5 rounded-full transition-all ${currentInfoSlide === index ? "w-10 bg-white" : "w-2.5 bg-white/40"}`} />
+                  ))}
+                </div>
+                <button type="button" onClick={() => setCurrentInfoSlide((current) => (current === infoSlides.length - 1 ? 0 : current + 1))} className="rounded-full border border-white/30 bg-black/20 px-5 py-3 font-bold text-white backdrop-blur-sm transition hover:bg-white/10">下一張</button>
+              </div>
+            </motion.div>
+          </div>
+        </div>
+      </section>
+
 
       <section id="grinding-service" className="bg-[#f7efe3] px-6 py-20">
         <div className="mx-auto max-w-7xl">
@@ -1262,7 +1288,7 @@ export default function CaobanCoffeeHomepage() {
           <div className="rounded-[2rem] bg-white p-5 shadow-sm ring-1 ring-[#dccbb2] md:p-10">
             <div className="mb-8 flex items-center justify-between"><div><p className="text-sm font-bold tracking-[0.3em] text-[#8a603b]">CART</p><h2 className="mt-2 text-3xl font-bold">購物車</h2></div><div className="rounded-full bg-[#efe2cf] px-4 py-2 text-sm font-bold text-[#7a4c2b]">{cartCount} 件商品</div></div>
             {cart.length === 0 ? (
-              <div className="rounded-3xl border border-dashed border-[#cdb99e] bg-[#f6efe4] p-8 text-center text-[#66513f]">目前購物車是空的，請先到推薦商品加入咖啡豆或濾掛咖啡。</div>
+              <div className="rounded-3xl border border-dashed border-[#cdb99e] bg-[#f6efe4] p-8 text-center text-[#66513f]">購物車是空的，<a className="underline" href="#products">前往選購咖啡</a>。</div>
             ) : (
               <div className="space-y-5">
                 {cart.map((item) => (
@@ -1285,7 +1311,7 @@ export default function CaobanCoffeeHomepage() {
               ))}
             </div>
             <p className="mt-3 text-sm text-[#fff1df]">{cart.length === 0 ? "先選擇商品加入購物車。" : !hasDeliveryDetails ? "下一步：選擇配送方式與取貨門市／收件地址。" : !hasRecipientDetails ? "下一步：填寫收件人、手機與 Email。" : invoiceError || "資料已備妥，請確認總計後送出訂單。"}</p>
-            <div className="mt-5 rounded-2xl border border-[#f3c178]/30 bg-[#f3c178]/10 p-4 text-[#fff1df]"><p className="text-sm font-bold text-[#f3c178]">優惠活動</p><ul className="mt-2 space-y-1 text-sm leading-7"><li>• 全館商品 8.5 折優惠</li><li>• 7-11 運費 38 元、全家運費 65 元、順豐運費 120 元、預約自取免運</li><li>• 折扣後滿 1,000 元享免運</li><li className="font-bold text-[#ffcfca]">• 超商寄件限重 5 公斤；超過請拆成多筆訂單，或改選順豐快遞。</li><li>超商與順豐貨到付款皆可填寫，取貨或收件時再付款。</li></ul></div>
+            <div className="mt-5 rounded-2xl border border-[#f3c178]/30 bg-[#f3c178]/10 p-4 text-[#fff1df]"><p className="text-sm font-bold text-[#f3c178]">優惠活動</p><ul className="mt-2 space-y-1 text-sm leading-7"><li>• {globalDiscountLabel}</li><li>• 7-11 運費 38 元、全家運費 65 元、順豐運費 120 元、預約自取免運</li><li>• 折扣後滿 1,000 元享免運</li><li className="font-bold text-[#ffcfca]">• 超商寄件限重 5 公斤；超過請拆成多筆訂單，或改選順豐快遞。</li><li>超商與順豐貨到付款皆可填寫，取貨或收件時再付款。</li>{discountExceptions.length > 0 && <li>不另享 8.5 折：{discountExceptions.join("、")}</li>}{shippingExceptions.length > 0 && <li>不累計免運：{shippingExceptions.join("、")}</li>}</ul></div>
             <div className="mt-8 space-y-4">
               {pickupMethodOptions.map((method) => (<button key={method} type="button" onClick={() => handlePickupMethodChange(method)} className={`flex w-full items-center justify-between rounded-2xl border px-5 py-4 text-left font-bold transition ${pickupMethod === method ? "border-[#f3c178] bg-[#f3c178] text-[#2a1a10]" : "border-white/20 bg-white/10 text-white hover:bg-white/15"}`}><span className="inline-flex items-center"><MapPin className="mr-2 h-5 w-5" />{method}{method === selfPickup && "（免運）"}</span><ChevronRight className="h-5 w-5" /></button>))}
               {collecting && <fieldset className="rounded-2xl bg-[#382113]/40 p-4">
@@ -1325,7 +1351,8 @@ export default function CaobanCoffeeHomepage() {
                 <p className="text-xs leading-6 text-[#fff1df]">購物車與已填資料只會暫存在此裝置的瀏覽器中，送出訂單後會自動清除。</p>
                   <fieldset id="invoice" className="min-w-0 space-y-3 rounded-2xl border border-[#f3c178]/60 bg-[#382113]/30 p-4">
                     <legend className="px-2 font-bold text-[#ffe2ac]">統一發票（必選）</legend>
-                    <p className="text-sm">本店開立統一發票，請選擇發票方式。</p>
+                    <p className="text-sm">收到訂單後，豆之楓會依您填寫的資料另行開立統一發票。</p>
+                    {invoice === "company" && <p className="text-sm text-[#ffe2ac]">請在送出訂單前核對 8 碼統一編號與公司抬頭。</p>}
                     {invoicePreview && <p className="text-sm">試用版，僅供預覽，不會送出訂單或開立發票。</p>}
                     {Object.entries(invoiceLabels).map(([key, label]) => (
                       <label key={key} className={`flex cursor-pointer items-center gap-3 rounded-xl p-3 ${invoice === key ? "bg-[#f3c178] font-bold text-[#321d10]" : "bg-white/10"}`}>
@@ -1344,15 +1371,18 @@ export default function CaobanCoffeeHomepage() {
                 {invoice === "company" && (
                 <div className="grid gap-4 md:grid-cols-2"><input type="text" inputMode="numeric" placeholder="統一編號（8 碼）" value={checkoutForm.taxId} onChange={(event) => handleCheckoutForm("taxId", event.target.value)} className="w-full rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none" /><input type="text" placeholder="公司抬頭" value={checkoutForm.companyTitle} onChange={(event) => handleCheckoutForm("companyTitle", event.target.value)} className="w-full rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none" /></div>
                 )}
-                <input type="text" placeholder="其他資訊（FB / LINE / IG 帳號，可留空）" value={checkoutForm.socialAccount} onChange={(event) => handleCheckoutForm("socialAccount", event.target.value)} className="w-full rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none" />
-                <textarea placeholder="訂單備註" value={checkoutForm.note} onChange={(event) => handleCheckoutForm("note", event.target.value)} rows={4} className="w-full rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none" />
+                <input type="text" placeholder="偏好聯絡帳號（LINE／IG／FB，選填）" value={checkoutForm.socialAccount} onChange={(event) => handleCheckoutForm("socialAccount", event.target.value)} className="w-full rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none" />
+                <textarea placeholder="訂單備註（選填）" value={checkoutForm.note} onChange={(event) => handleCheckoutForm("note", event.target.value)} rows={4} className="w-full rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none" />
                 <div className="rounded-2xl border border-white/15 bg-white/10 p-4 text-xs leading-6 text-[#fff1df]">
                   <p className="font-bold text-[#f3c178]">個資與退換貨提醒</p>
                   <p className="mt-1">{storeLegalInfo.privacy}</p>
                   <p className="mt-2">{storeLegalInfo.returns}</p>
                 </div>
               </div>
-              <div className="mt-8 border-t border-white/20 pt-5"><div className="flex justify-between text-[#fff1df]"><span>商品數量</span><span>{cartCount} 件</span></div><div className="mt-4 flex justify-between text-[#fff1df]"><span>商品原價</span><span>{currency(cartSubtotal)}</span></div><div className="mt-4 flex justify-between font-bold text-[#7CFFB2]"><span>{globalDiscountLabel}</span><span>- {currency(globalDiscountAmount)}</span></div><div className="mt-4 flex justify-between text-[#fff1df]"><span>折扣後小計</span><span>{currency(discountedSubtotal)}</span></div><div className="mt-4 flex justify-between text-[#fff1df]"><span>配送運費</span><span>{shippingFee === 0 ? "免運" : currency(shippingFee)}</span></div><div className="mt-4 border-t border-white/20 pt-4 text-sm leading-7 text-[#fff1df]">7-11 運費 38 元、全家運費 65 元、順豐運費 120 元、預約自取免運，折扣後滿 1,000 元享免運優惠。特價商品可設定不參與全館 8.5 折或不列入免運門檻。</div><div className="mt-5 flex justify-between text-2xl font-bold"><span>總計</span><span>{currency(cartTotal)}</span></div></div>
+              <div className="mt-8 border-t border-white/20 pt-5">
+                <p className="mb-3">已選購 {cartCount} 件商品</p>
+                <PriceSummary {...totals} />
+              </div>
             </div>
             {isCheckoutBelowMinimum && <p className="mt-4 rounded-2xl border border-[#ffcfca]/40 bg-[#ffcfca]/10 px-4 py-3 text-sm font-bold leading-6 text-[#ffcfca]">結帳最低消費為 {currency(minimumCheckoutTotal)}，目前還差 {currency(minimumCheckoutTotal - cartTotal)}。</p>}
             <button type="button" onClick={openOrderConfirm} disabled={checkoutDisabled} className={`mt-6 inline-flex w-full items-center justify-center rounded-full px-6 py-4 font-bold transition ${checkoutDisabled ? "cursor-not-allowed bg-white/30 text-white/60" : "bg-white text-[#5a341d] hover:scale-[1.02]"}`}>立即下單</button>
@@ -1367,7 +1397,7 @@ export default function CaobanCoffeeHomepage() {
             <div className="flex items-start justify-between gap-4 border-b border-[#dccbb2] pb-5"><div><p className="text-sm font-bold tracking-[0.3em] text-[#8a603b]">{orderSubmitStatus === "success" ? "ORDER COMPLETE" : "ORDER CONFIRM"}</p><h2 className="mt-2 text-3xl font-bold">{orderSubmitStatus === "success" ? "訂購完成" : "請確認訂單內容"}</h2><p className="mt-2 text-sm leading-6 text-[#66513f]">{orderSubmitStatus === "success" ? "謝謝您的訂購，我們已收到您的咖啡訂單，接下來會用心為您準備每一份香氣。" : "確認商品、收件資料與取貨門市無誤後，再送出訂單。"}</p></div><button type="button" onClick={orderSubmitStatus === "success" ? closeOrderComplete : () => setShowOrderConfirm(false)} className="rounded-full bg-[#efe2cf] px-4 py-2 text-sm font-bold text-[#5a341d]">關閉</button></div>
             <div className="mt-6 space-y-4">{cart.map((item) => (<div key={item.cartId} className="rounded-2xl bg-[#f6efe4] p-4"><div className="flex justify-between gap-4"><div><p className="font-bold">{item.name}</p><p className="mt-1 text-sm text-[#66513f]">{item.packageLabel}</p><p className="mt-1 text-sm text-[#66513f]">{item.grindLabel}</p></div><div className="text-right"><p className="font-bold">{currency(item.price)} × {item.quantity}</p><p className="mt-1 text-sm text-[#8a603b]">{currency(item.price * item.quantity)}</p></div></div></div>))}</div>
             <div className="mt-6 grid gap-4 md:grid-cols-2"><div className="rounded-2xl border border-[#dccbb2] bg-white p-5"><p className="font-bold text-[#8a603b]">收件資料</p><div className="mt-3 space-y-2 text-sm leading-6 text-[#5c4531]"><p>收件人：{checkoutForm.recipient || "尚未填寫"}</p><p>手機：{checkoutForm.phone || "尚未填寫"}</p><p>Email：{checkoutForm.email || "尚未填寫"}</p><p>配送方式：{pickupMethod}</p>{collecting ? <p>付款方式：{payment}</p> : isStorePickup(pickupMethod) ? <p>取貨門市：{checkoutForm.pickupStore || "尚未選擇"}</p> : <p>收件地址：{checkoutForm.deliveryAddress || "尚未填寫"}</p>}<p className="mt-3 rounded-xl bg-[#f6efe4] px-3 py-2 text-xs font-bold text-[#8a603b]">{collecting ? "免運費，下單後請用 LINE 約定自取時間與地點。" : isStorePickup(pickupMethod) ? "超商取貨為貨到付款，取貨時再付款。" : "順豐快遞貨到付款，送達時再付款。"}</p></div></div><div className="rounded-2xl border border-[#dccbb2] bg-white p-5"><p className="font-bold text-[#8a603b]">發票與備註</p><div className="mt-3 space-y-2 text-sm leading-6 text-[#5c4531]"><p>發票方式：{invoiceLabels[invoice]} {checkoutForm.carrierNumber}</p>{invoice === "company" && <><p>統一編號：{checkoutForm.taxId || "無"}</p><p>公司抬頭：{checkoutForm.companyTitle || "無"}</p></>}<p>備註：{checkoutForm.note || "無"}</p><p>其他資訊：{checkoutForm.socialAccount || "無"}</p></div></div></div>
-            <div className="mt-6 rounded-2xl bg-[#2a1a10] p-5 text-white"><div className="flex justify-between text-sm text-[#fff1df]"><span>商品原價</span><span>{currency(cartSubtotal)}</span></div><div className="mt-3 flex justify-between text-sm font-bold text-[#7CFFB2]"><span>{globalDiscountLabel}</span><span>- {currency(globalDiscountAmount)}</span></div><div className="mt-3 flex justify-between text-sm text-[#fff1df]"><span>折扣後小計</span><span>{currency(discountedSubtotal)}</span></div><div className="mt-3 flex justify-between text-sm text-[#fff1df]"><span>配送運費</span><span>{shippingFee === 0 ? "免運" : currency(shippingFee)}</span></div><div className="mt-4 flex justify-between border-t border-white/20 pt-4 text-2xl font-bold"><span>總計</span><span>{currency(cartTotal)}</span></div></div>
+            <div className="mt-6 rounded-2xl bg-[#2a1a10] p-5 text-white"><PriceSummary {...totals} /></div>
             {orderSubmitStatus === "success" && <div className="mt-6 rounded-[2rem] border border-[#b8d8ba] bg-[#e8f5e9] p-6 text-center text-[#2e7d32]"><p className="text-2xl font-black">訂單已順利送出</p><p className="mt-3 text-sm font-bold leading-7">感謝您把今天的咖啡時光交給豆之楓企業社。訂單明細將寄到您的 Email，我們也會同步收到通知並盡快為您安排出貨。</p><p className="mt-3 text-sm leading-7 text-[#3d6b40]">願這份咖啡，在抵達您手中時，剛好成為生活裡最舒服的一段香氣。</p></div>}
             {orderSubmitStatus === "error" && <div className="mt-6 rounded-2xl bg-[#fff0f0] p-4 text-sm font-bold leading-7 text-[#9f2a2a]">訂單送出失敗，請稍後再試，或改用蝦皮商城下單。</div>}
             {orderSubmitStatus === "success" ? (
