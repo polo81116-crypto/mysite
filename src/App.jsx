@@ -3,6 +3,16 @@ import { MessageCircle } from "lucide-react";
 import { Award, Bean, ChevronRight, Coffee, Filter, MapPin, Minus, Plus, ShoppingCart, Trash2, X } from "lucide-react";
 import { motion } from "framer-motion";
 import adminCatalog from "./admin-products.json";
+import storeImages from "virtual:store-images";
+
+function StoreImage({src, sizes, priority = false, ...props}) {
+  const base = import.meta.env.BASE_URL;
+  const image = src?.startsWith(base) && storeImages[src.slice(base.length)];
+  const srcSet = image ? image.variants.map(([file, width]) => `${base}${file} ${width}w`).join(", ") : undefined;
+  return <img {...props} src={src} srcSet={srcSet} sizes={srcSet ? sizes : undefined}
+    width={image?.width} height={image?.height} decoding="async"
+    loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} />;
+}
 import siteContent from "./site-content.json";
 
 const shopeeUrl = "https://shopee.tw/caobancoffee";
@@ -99,7 +109,7 @@ const checkoutDraftStorageKey = "caoban-coffee-checkout-draft";
 const checkoutDraftMaxAgeMs = 24 * 60 * 60 * 1000;
 const invoicePreview = import.meta.env.DEV;
 const invoiceLabels = {
-  ...(import.meta.env.VITE_MOBILE_CARRIER === "true" ? { mobile: "手機條碼載具" } : {}),
+  mobile: "手機條碼載具",
   paper: "個人發票（紙本隨貨附上）",
   company: "公司戶發票（需統編及抬頭）",
 };
@@ -309,6 +319,56 @@ const flavorNotes = {
 };
 
 const freeShippingThreshold = 1000;
+
+const carrierPattern = /^\/[A-Z0-9.+-]{7}$/;
+
+function CarrierInput({value, onChange}) {
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function readImage(event) {
+    const input = event.currentTarget;
+    const file = input.files[0];
+    input.value = "";
+    if (!file) return;
+    setBusy(true);
+    setMessage("正在辨識…");
+    onChange("");
+    let image;
+    try {
+      const {BinaryBitmap, HybridBinarizer, HTMLCanvasElementLuminanceSource, MultiFormatReader, DecodeHintType} = await import("@zxing/library");
+      image = await createImageBitmap(file);
+      const canvas = document.createElement("canvas");
+      const scale = Math.min(1, 2048 / Math.max(image.width, image.height));
+      canvas.width = Math.round(image.width * scale);
+      canvas.height = Math.round(image.height * scale);
+      canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+      const bitmap = new BinaryBitmap(new HybridBinarizer(new HTMLCanvasElementLuminanceSource(canvas)));
+      const result = new MultiFormatReader().decode(bitmap, new Map([[DecodeHintType.TRY_HARDER, true]]));
+      const code = result.getText().trim().toUpperCase();
+      if (!carrierPattern.test(code)) throw new Error("Invalid carrier");
+      if (!input.isConnected) return;
+      onChange(code);
+      setMessage("已帶入編碼，請核對是否與發票 App 一致。");
+    } catch {
+      setMessage("無法辨識手機載具，請試用只含一個條碼的清晰截圖，或直接輸入編碼。");
+    } finally {
+      image?.close();
+      setBusy(false);
+    }
+  }
+  return <div className="space-y-2 text-sm">
+    <label className="block">手機條碼（/ 開頭，共 8 碼，非手機號碼）
+      <input aria-label="手機條碼" autoComplete="off" spellCheck={false} placeholder="/ABC+123" className="mt-2 w-full rounded-xl bg-white px-4 py-3 text-base text-[#321d10]" value={value} disabled={busy}
+        onChange={e => { setMessage(""); onChange(e.target.value.trim().toUpperCase()); }} />
+    </label>
+    <label className="relative block cursor-pointer rounded-xl bg-[#f3c178] p-3 text-center font-bold text-[#321d10] focus-within:ring-2">
+      從圖片讀取條碼或 QR Code
+      <input type="file" accept="image/*" disabled={busy} onChange={readImage} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
+    </label>
+    <p role="status">{message}</p>
+    <p>圖片只在您的裝置上辨識，不會上傳。發票存入載具後不另附紙本。</p>
+  </div>;
+}
 
 function PriceSummary({count, subtotal, discount, method, fee, remaining, compact = false}) {
   const shipping = !count ? "尚未計算" : fee ? currency(fee) : "免運";
@@ -577,7 +637,7 @@ function CoffeeReviewAwardCard() {
       <div className="absolute -right-20 -top-20 h-52 w-52 rounded-full bg-[#f3c178]/20 blur-3xl" />
       <div className="relative z-10">
         <div className="mb-8 overflow-hidden rounded-[2rem] border border-[#f3c178]/30 bg-black/20 shadow-2xl">
-          <img src={coffeeReviewAwardImage} alt="Coffee Review 高分評鑑榮耀" className="h-auto w-full object-cover" />
+          <StoreImage sizes="(min-width: 768px) 540px, 90vw" src={coffeeReviewAwardImage} alt="Coffee Review 高分評鑑榮耀" className="h-auto w-full object-cover" />
         </div>
         <div className="flex items-center gap-4">
           <div className="flex h-20 w-20 items-center justify-center rounded-full border border-[#f3c178]/60 bg-[#f3c178]/10 shadow-xl">
@@ -647,7 +707,7 @@ export default function CaobanCoffeeHomepage() {
   const invoice = checkoutForm.invoiceType;
   const invoiceError =
     !Object.hasOwn(invoiceLabels, invoice) ? "請選擇發票方式" :
-    invoice === "mobile" && !/^\/[A-Z0-9.+-]{7}$/.test(checkoutForm.carrierNumber) ? "請輸入 / 加 7 碼英數字或符號（+、-、.）" :
+    invoice === "mobile" && !carrierPattern.test(checkoutForm.carrierNumber) ? "請輸入 / 加 7 碼英數字或符號（+、-、.）" :
     invoice === "company" && (!/^\d{8}$/.test(checkoutForm.taxId) || !checkoutForm.companyTitle.trim()) ? "請填寫 8 碼統一編號及公司抬頭" : "";
   const [isFloatingCartHidden, setIsFloatingCartHidden] = useState(true);
   const [atCheckout, setAtCheckout] = useState(false);
@@ -1010,7 +1070,7 @@ export default function CaobanCoffeeHomepage() {
           <div className="mt-2 max-h-[32dvh] space-y-2 overflow-y-auto md:max-h-64">
             {cart.map((item) => (
               <div key={item.cartId} className="grid min-w-[220px] grid-cols-[40px_1fr_auto] gap-2 rounded-xl bg-[#f6efe4] p-2 md:min-w-0 md:grid-cols-[56px_1fr_auto] md:gap-3">
-                <img src={item.image} alt={item.name} className="h-10 w-10 rounded-lg bg-white object-cover md:h-14 md:w-14" />
+                <StoreImage sizes="56px" src={item.image} alt={item.name} className="h-10 w-10 rounded-lg bg-white object-cover md:h-14 md:w-14" />
                 <div className="min-w-0">
                   <p className="truncate text-xs font-bold md:text-sm">{item.name}</p>
                   <p className="mt-0.5 truncate text-xs text-[#66513f] md:mt-1">{item.packageLabel}</p>
@@ -1062,7 +1122,7 @@ export default function CaobanCoffeeHomepage() {
         <FloatingIcons />
         <nav className="relative z-10 mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-6">
           <div className="flex items-center gap-3">
-            <img src={brandLogoImage} alt="豆之楓企業社 LOGO" className="size-14 md:size-20 rounded-xl bg-white object-contain p-1 shadow-lg" />
+            <StoreImage priority sizes="80px" src={brandLogoImage} alt="豆之楓企業社 LOGO" className="size-14 md:size-20 rounded-xl bg-white object-contain p-1 shadow-lg" />
             <div>
               <p className="text-[10px] tracking-[0.16em] md:text-sm text-[#e8c89d]">DOU ZHI FENG COFFEE</p>
               <h1 className="text-xl font-semibold">豆之楓企業社</h1>
@@ -1089,7 +1149,7 @@ export default function CaobanCoffeeHomepage() {
           </motion.div>
           <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8 }} className="relative">
             <div className="absolute -inset-4 rounded-[2.5rem] bg-[#f3c178]/20 blur-2xl" />
-            <img src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1400&q=80" alt="咖啡豆與精品咖啡器材" className="relative h-44 md:h-[420px] w-full rounded-[2.5rem] object-cover shadow-2xl" />
+            <img fetchPriority="high" src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1400&q=80" alt="咖啡豆與精品咖啡器材" className="relative h-44 md:h-[420px] w-full rounded-[2.5rem] object-cover shadow-2xl" />
           </motion.div>
         </div>
       </section>
@@ -1124,7 +1184,7 @@ export default function CaobanCoffeeHomepage() {
                   const hasChoices = product.packageOptions.length > 1 || product.grindOptions.length > 0;
                   return (
                     <article key={product.id} className="grid grid-cols-[76px_minmax(0,1fr)] gap-3 rounded-3xl bg-[#3a2518] p-3 shadow-xl shadow-black/15 ring-1 ring-white/10">
-                      <img src={product.image} alt={product.name} className="h-[76px] w-[76px] rounded-2xl bg-white object-contain p-1.5" />
+                      <StoreImage sizes="76px" src={product.image} alt={product.name} className="h-[76px] w-[76px] rounded-2xl bg-white object-contain p-1.5" />
                       <div className="min-w-0">
                         {product.category !== "濾掛咖啡" && <p className="text-xs font-bold text-[#f3c178]">{product.category}</p>}
                         <h3 className="mt-1 leading-snug text-base font-bold text-[#fff8ec]">{product.name}</h3>
@@ -1160,7 +1220,7 @@ export default function CaobanCoffeeHomepage() {
                   const hasProductSale = product.packageOptions.some((option) => packageIsOnSale(option, product));
                   return (
                     <article key={product.id} className="grid gap-4 px-4 py-5 transition hover:bg-white/5 md:grid-cols-[180px_1.3fr_0.8fr_0.75fr_0.8fr] md:items-center md:gap-5 md:px-6 md:py-6">
-                      <img src={product.image} alt={product.name} className="h-40 w-full rounded-2xl bg-white object-contain p-2 shadow-lg md:h-52 md:w-[180px]" />
+                      <StoreImage sizes="180px" src={product.image} alt={product.name} className="h-40 w-full rounded-2xl bg-white object-contain p-2 shadow-lg md:h-52 md:w-[180px]" />
                       <div>
                         <div className="mb-2 flex flex-wrap gap-2"><span className="inline-flex rounded-full bg-[#f3c178]/10 px-3 py-1 text-xs font-bold text-[#f3c178] md:hidden">{product.category}</span>{hasProductSale && <span className="inline-flex rounded-full bg-[#ffcfca] px-3 py-1 text-xs font-black text-[#8a3d2b]">限時優惠</span>}{isSoldOut && <span className="inline-flex rounded-full bg-white px-3 py-1 text-xs font-bold text-[#8a3d2b]">售完</span>}</div>
                         <h3 className="text-xl font-bold">{product.name}</h3>
@@ -1253,7 +1313,7 @@ export default function CaobanCoffeeHomepage() {
         <div className="relative mx-auto max-w-7xl">
           <div className="overflow-hidden rounded-[2.5rem] bg-white shadow-2xl ring-1 ring-[#dccbb2]">
             <motion.div key={currentSlide.title} initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.45 }} className="relative min-h-[420px] overflow-hidden md:min-h-[620px]">
-              <img src={currentSlide.image} alt={currentSlide.title} className="absolute inset-0 h-full w-full object-cover" />
+              <StoreImage sizes="100vw" src={currentSlide.image} alt={currentSlide.title} className="absolute inset-0 h-full w-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/20 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-between gap-4 px-6 pb-8 pt-24 md:px-10">
                 <button type="button" onClick={() => setCurrentInfoSlide((current) => (current === 0 ? infoSlides.length - 1 : current - 1))} className="rounded-full border border-white/30 bg-black/20 px-5 py-3 font-bold text-white backdrop-blur-sm transition hover:bg-white/10">上一張</button>
@@ -1279,11 +1339,11 @@ export default function CaobanCoffeeHomepage() {
           </div>
           <div className="grid gap-7 lg:grid-cols-2">
             <article className="overflow-hidden rounded-[2rem] bg-white shadow-xl ring-1 ring-[#dccbb2]">
-              <img src={ditting1203Image} alt="Ditting 1203 專業代客研磨服務" className="h-auto w-full object-cover" />
+              <StoreImage sizes="(min-width: 768px) 600px, 90vw" src={ditting1203Image} alt="Ditting 1203 專業代客研磨服務" className="h-auto w-full object-cover" />
               <div className="p-6"><h3 className="text-xl font-bold text-[#2a1a10]">依沖煮方式精準研磨</h3><p className="mt-2 leading-7 text-[#66513f]">下單時選擇研磨方式即可，我們會依你的器材需求處理；若不確定，建議選擇原豆以保留最佳新鮮度。</p></div>
             </article>
             <article className="overflow-hidden rounded-[2rem] bg-white shadow-xl ring-1 ring-[#dccbb2]">
-              <img src={ditting804Image} alt="Ditting 804 研磨粗細選擇說明" className="h-auto w-full object-cover" />
+              <StoreImage sizes="(min-width: 768px) 600px, 90vw" src={ditting804Image} alt="Ditting 804 研磨粗細選擇說明" className="h-auto w-full object-cover" />
               <div className="p-6"><h3 className="text-xl font-bold text-[#2a1a10]">研磨粗細對應建議</h3><p className="mt-2 leading-7 text-[#66513f]">#2.5–3 適合義式與手壓濃縮；#8 適合手沖、美式與冰滴；#9 適合法壓壺與濾泡式沖煮。</p></div>
             </article>
           </div>
@@ -1301,7 +1361,7 @@ export default function CaobanCoffeeHomepage() {
               <div className="space-y-5">
                 {cart.map((item) => (
                   <div key={item.cartId} className="grid grid-cols-[72px_1fr] gap-3 rounded-3xl bg-[#f6efe4] p-3 md:grid-cols-[96px_1fr_auto] md:items-center md:gap-4 md:p-4">
-                    <img src={item.image} alt={item.name} className="h-[72px] w-[72px] rounded-2xl object-cover md:h-24 md:w-24" />
+                    <StoreImage sizes="96px" src={item.image} alt={item.name} className="h-[72px] w-[72px] rounded-2xl object-cover md:h-24 md:w-24" />
                     <div><h3 className="font-bold">{item.name}</h3><p className="mt-1 text-sm text-[#66513f]">{item.taste}</p><p className="mt-1 text-xs font-bold text-[#8a603b]">{item.packageLabel}</p><p className="mt-1 text-xs text-[#66513f]">{item.grindLabel}</p><div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">{item.originalPrice > item.price && <span className="text-[#66513f] line-through">原價 {currency(item.originalPrice)}</span>}<span className="text-[#66513f]">單價 {currency(item.price)}</span><span className="font-bold text-[#7a4c2b]">小計 {currency(item.price * item.quantity)}</span></div></div>
                     <div className="col-span-2 flex items-center justify-between gap-3 border-t border-[#e8d8c3] pt-3 md:col-auto md:border-0 md:pt-0"><button type="button" onClick={() => updateQuantity(item.cartId, item.quantity - 1)} className="rounded-full bg-white p-2 shadow-sm" aria-label="減少數量"><Minus className="h-4 w-4" /></button><span className="w-8 text-center font-bold">{item.quantity}</span><button type="button" onClick={() => updateQuantity(item.cartId, item.quantity + 1)} className="rounded-full bg-white p-2 shadow-sm" aria-label="增加數量"><Plus className="h-4 w-4" /></button><button type="button" onClick={() => updateQuantity(item.cartId, 0)} className="rounded-full bg-white p-2 text-[#8a3d2b] shadow-sm" aria-label="移除商品"><Trash2 className="h-4 w-4" /></button></div>
                   </div>
@@ -1369,11 +1429,7 @@ export default function CaobanCoffeeHomepage() {
                         {label}
                       </label>
                     ))}
-                    {invoice === "mobile" && <label className="block text-sm">
-                      請填寫發票 App 顯示的手機條碼，不是手機號碼。存入載具後不另附紙本。
-                      <input aria-label="手機條碼" autoComplete="off" spellCheck={false} placeholder="/ABC+123" className="mt-2 w-full rounded-xl bg-white px-4 py-3 text-base text-[#321d10]" value={checkoutForm.carrierNumber}
-                        onChange={e => handleCheckoutForm("carrierNumber", e.target.value.trim().toUpperCase())} />
-                    </label>}
+                    {invoice === "mobile" && <CarrierInput value={checkoutForm.carrierNumber} onChange={code => handleCheckoutForm("carrierNumber", code)} />}
                     {checkoutErrors.invoice && invoiceError && <p role="alert" className="font-bold text-[#ffcfca]">{invoiceError}</p>}
                   </fieldset>
                 {invoice === "company" && (

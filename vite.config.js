@@ -3,6 +3,38 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
 import path from 'node:path'
+import sharp from 'sharp'
+
+function responsiveImages() {
+  const id = 'virtual:store-images'
+  let building = false
+  return {
+    name: 'store-images',
+    configResolved(config) { building = config.command === 'build' },
+    resolveId(name) { if (name === id) return '\0' + id },
+    async load(name) {
+      if (name !== '\0' + id) return
+      const images = {}
+      if (building) {
+        for (const file of fs.readdirSync('public/images').filter(f => /\.(png|jpe?g)$/i.test(f))) {
+          const source = sharp(path.join('public/images', file))
+          const {width, height} = await source.metadata()
+          const variants = []
+          for (const size of [192, 400, 768, 1280]) {
+            const w = Math.min(width, size)
+            const bytes = await source.clone().resize(w).webp({quality: 86}).toBuffer()
+            const filename = 'assets/' + file + '-' + w + '.webp'
+            this.emitFile({type: 'asset', fileName: filename, source: bytes})
+            variants.push([filename, w])
+            if (w === width) break
+          }
+          images['images/' + file] = {width, height, variants}
+        }
+      }
+      return 'export default ' + JSON.stringify(images)
+    },
+  }
+}
 
 function gameCatalog() {
   function catalog() {
@@ -56,5 +88,5 @@ function imgeaAssets() {
 
 export default defineConfig({
   base: '/mysite/',
-  plugins: [react(), tailwindcss(), imgeaAssets(), gameCatalog()],
+  plugins: [react(), tailwindcss(), responsiveImages(), imgeaAssets(), gameCatalog()],
 })
