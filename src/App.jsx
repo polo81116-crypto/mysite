@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { MessageCircle, Barcode, ReceiptText, Building2, Check } from "lucide-react";
 import { Award, Bean, ChevronRight, Coffee, Filter, MapPin, Minus, Plus, ShoppingCart, Trash2, X } from "lucide-react";
 import { motion } from "framer-motion";
@@ -393,7 +394,7 @@ function CarrierInput({value, onChange}) {
   }
   return <div className="space-y-2 text-sm">
     <label className="block">手機條碼（/ 開頭，共 8 碼，非手機號碼）
-      <input aria-label="手機條碼" autoComplete="off" spellCheck={false} placeholder="/ABC+123" className="mt-2 w-full rounded-xl bg-white px-4 py-3 text-base text-[#321d10]" value={value} disabled={busy}
+      <input id="checkout-carrierNumber" aria-describedby="invoice-error" aria-label="手機條碼" autoComplete="off" spellCheck={false} placeholder="/ABC+123" className="mt-2 w-full rounded-xl bg-white px-4 py-3 text-base text-[#321d10]" value={value} disabled={busy}
         onChange={e => { setMessage(""); onChange(e.target.value.trim().toUpperCase()); }} />
     </label>
     <label className="relative block cursor-pointer rounded-xl bg-[#f3c178] p-3 text-center font-bold text-[#321d10] focus-within:ring-2">
@@ -863,11 +864,26 @@ export default function CaobanCoffeeHomepage() {
     });
   }
 
+  function focusCheckout(field) {
+    const target = field === "invoice"
+      ? document.querySelector('#invoice input[type="radio"]')
+      : document.getElementById("checkout-" + field);
+    if (!target) return;
+    target.focus({preventScroll:true});
+    (field === "invoice" ? target.closest("fieldset") : target).scrollIntoView({block:"center",behavior:"instant"});
+  }
+
   function handlePickupMethodChange(method) {
-    setPickupMethod(method);
-    handleCheckoutForm("deliveryAddress", "");
-    setStoreKeyword("");
-    handleCheckoutForm("pickupStore", "");
+    if (method !== pickupMethod) {
+      flushSync(() => {
+        setPickupMethod(method);
+        handleCheckoutForm("deliveryAddress", "");
+        setStoreKeyword("");
+        handleCheckoutForm("pickupStore", "");
+      });
+    }
+    if (isStorePickup(method)) focusCheckout("storeSearch");
+    else if (method !== selfPickup) focusCheckout("deliveryAddress");
   }
 
   function validateCheckoutForm() {
@@ -891,8 +907,14 @@ export default function CaobanCoffeeHomepage() {
     }
 
     if (invoiceError) errors.invoice = invoiceError;
-    setCheckoutErrors(errors);
-    return Object.keys(errors).length === 0;
+    flushSync(() => setCheckoutErrors(errors));
+    const first = Object.keys(errors)[0];
+    if (!first) return true;
+    if (first === "pickupStore") focusCheckout("storeSearch");
+    else if (first === "invoice" && invoice === "mobile") focusCheckout("carrierNumber");
+    else if (first === "invoice" && invoice === "company") focusCheckout(/^\d{8}$/.test(checkoutForm.taxId) ? "companyTitle" : "taxId");
+    else focusCheckout(first);
+    return false;
   }
 
   function handlePackageChange(productId, selectedLabel) {
@@ -956,6 +978,8 @@ export default function CaobanCoffeeHomepage() {
     const storeText = `${store.name}｜${store.id}｜${store.address}`;
     handleCheckoutForm("pickupStore", storeText);
     setStoreKeyword("");
+    const next = ["recipient", "phone", "email"].find(key => !checkoutForm[key].trim());
+    if (next) focusCheckout(next);
   }
 
   function openOrderConfirm() {
@@ -1436,27 +1460,27 @@ export default function CaobanCoffeeHomepage() {
             <div className="mt-8 rounded-3xl bg-white/10 p-6">
               <p className="mb-4 text-sm font-bold tracking-[0.2em] text-[#f3c178]">收件與發票資訊</p>
               <div className="space-y-4">
-                <input type="text" required aria-invalid={Boolean(checkoutErrors.recipient)} placeholder="收件人姓名（必填）" value={checkoutForm.recipient} onChange={(event) => handleCheckoutForm("recipient", event.target.value)} className={`w-full rounded-2xl border bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none ${checkoutErrors.recipient ? "border-[#ffb4a8]" : "border-white/20"}`} />
+                <input id="checkout-recipient" type="text" required aria-invalid={Boolean(checkoutErrors.recipient)} placeholder="收件人姓名（必填）" value={checkoutForm.recipient} onChange={(event) => handleCheckoutForm("recipient", event.target.value)} className={`w-full rounded-2xl border bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none ${checkoutErrors.recipient ? "border-[#ffb4a8]" : "border-white/20"}`} />
                 {checkoutErrors.recipient && <p className="-mt-2 text-sm font-bold text-[#ffcfca]">{checkoutErrors.recipient}</p>}
-                <input type="text" required aria-invalid={Boolean(checkoutErrors.phone)} placeholder="手機號碼（必填）" value={checkoutForm.phone} onChange={(event) => handleCheckoutForm("phone", event.target.value)} className={`w-full rounded-2xl border bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none ${checkoutErrors.phone ? "border-[#ffb4a8]" : "border-white/20"}`} />
+                <input id="checkout-phone" type="text" required aria-invalid={Boolean(checkoutErrors.phone)} placeholder="手機號碼（必填）" value={checkoutForm.phone} onChange={(event) => handleCheckoutForm("phone", event.target.value)} className={`w-full rounded-2xl border bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none ${checkoutErrors.phone ? "border-[#ffb4a8]" : "border-white/20"}`} />
                 {checkoutErrors.phone && <p className="-mt-2 text-sm font-bold text-[#ffcfca]">{checkoutErrors.phone}</p>}
-                <input type="email" required aria-invalid={Boolean(checkoutErrors.email)} placeholder="Email（必填）" value={checkoutForm.email} onChange={(event) => handleCheckoutForm("email", event.target.value)} className={`w-full rounded-2xl border bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none ${checkoutErrors.email ? "border-[#ffb4a8]" : "border-white/20"}`} />
+                <input id="checkout-email" type="email" required aria-invalid={Boolean(checkoutErrors.email)} placeholder="Email（必填）" value={checkoutForm.email} onChange={(event) => handleCheckoutForm("email", event.target.value)} className={`w-full rounded-2xl border bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none ${checkoutErrors.email ? "border-[#ffb4a8]" : "border-white/20"}`} />
                 {checkoutErrors.email && <p className="-mt-2 text-sm font-bold text-[#ffcfca]">{checkoutErrors.email}</p>}
                 {!collecting && !isStorePickup(pickupMethod) && (
                   <div className="rounded-2xl border border-white/15 bg-white/10 p-4">
                     <p className="font-bold text-[#f3c178]">順豐收件地址</p>
                     <p className="mt-1 text-xs leading-6 text-[#fff1df]">順豐快遞貨到付款不需要門市，請填寫可收件地址。訂單會在 Google 表單資料中標示為順豐快遞貨到付款。</p>
-                    <input type="text" required aria-invalid={Boolean(checkoutErrors.deliveryAddress)} placeholder="收件地址（必填）" value={checkoutForm.deliveryAddress} onChange={(event) => handleCheckoutForm("deliveryAddress", event.target.value)} className={`mt-4 w-full rounded-2xl border bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none ${checkoutErrors.deliveryAddress ? "border-[#ffb4a8]" : "border-white/20"}`} />
+                    <input id="checkout-deliveryAddress" type="text" required aria-invalid={Boolean(checkoutErrors.deliveryAddress)} placeholder="收件地址（必填）" value={checkoutForm.deliveryAddress} onChange={(event) => handleCheckoutForm("deliveryAddress", event.target.value)} className={`mt-4 w-full rounded-2xl border bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none ${checkoutErrors.deliveryAddress ? "border-[#ffb4a8]" : "border-white/20"}`} />
                     {checkoutErrors.deliveryAddress && <p className="mt-2 text-sm font-bold text-[#ffcfca]">{checkoutErrors.deliveryAddress}</p>}
                   </div>
                 )}
                 {isStorePickup(pickupMethod) && <div className="rounded-2xl border border-white/15 bg-white/10 p-4">
                   <div><p className="font-bold text-[#f3c178]">超商門市</p><p className="mt-1 text-xs leading-6 text-[#fff1df]">可輸入門市名稱、店號、城市或地址關鍵字，系統會搜尋目前選擇的超商門市資料並自動帶入地址。</p><p className="mt-1 text-xs leading-6 text-[#f3c178]">{storeDataStatus === "loading" ? "門市資料載入中…" : storeDataStatus === "ready" ? `已載入 ${loadedStores.length.toLocaleString("zh-TW")} 間${pickupMethod}門市資料` : storeDataStatus === "empty" ? `目前尚未匯入${pickupMethod}完整門市資料，請先手動填寫門市名稱、店號與地址。` : "目前使用備用門市清單，若查不到可改用更多關鍵字搜尋。"}</p></div>
-                  <input type="text" placeholder={`搜尋${pickupMethod}門市名稱 / 店號 / 地址，例如：勤美、台中、西區`} value={storeKeyword} onChange={(event) => setStoreKeyword(event.target.value)} className="mt-4 w-full rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none" />
+                  <input type="text" placeholder={`搜尋${pickupMethod}門市名稱 / 店號 / 地址，例如：勤美、台中、西區`} id="checkout-storeSearch" aria-invalid={Boolean(checkoutErrors.pickupStore)} value={storeKeyword} onChange={(event) => setStoreKeyword(event.target.value)} className="mt-4 w-full rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none" />
                   <div className="mt-3 max-h-56 space-y-2 overflow-y-auto rounded-2xl bg-black/10 p-3">
                     {!storeKeyword.trim() ? (<p className="px-3 py-2 text-sm text-[#fff1df]">請輸入店名、店號、路名或縣市關鍵字搜尋，結果最多顯示 12 間門市。</p>) : filteredStores.length === 0 ? (<p className="px-3 py-2 text-sm text-[#fff1df]">目前找不到符合的門市，請換店名、店號、路名或縣市關鍵字搜尋；若全家資料尚未匯入，也可以先在下方手動填寫。</p>) : filteredStores.map((store) => (<button key={store.id} type="button" onClick={() => selectStore(store)} className="w-full rounded-xl bg-white/10 px-4 py-3 text-left transition hover:bg-[#f3c178] hover:text-[#2a1a10]"><span className="block text-sm font-bold">{store.name}｜{store.id}</span><span className="mt-1 block text-xs leading-5">{store.address}</span></button>))}
                   </div>
-                  <input type="text" required aria-invalid={Boolean(checkoutErrors.pickupStore)} placeholder="已選門市 / 店號 / 地址（必填）" value={checkoutForm.pickupStore} onChange={(event) => handleCheckoutForm("pickupStore", event.target.value)} className={`mt-3 w-full rounded-2xl border bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none ${checkoutErrors.pickupStore ? "border-[#ffb4a8]" : "border-white/20"}`} />
+                  <input id="checkout-pickupStore" type="text" required aria-invalid={Boolean(checkoutErrors.pickupStore)} placeholder="已選門市 / 店號 / 地址（必填）" value={checkoutForm.pickupStore} onChange={(event) => handleCheckoutForm("pickupStore", event.target.value)} className={`mt-3 w-full rounded-2xl border bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none ${checkoutErrors.pickupStore ? "border-[#ffb4a8]" : "border-white/20"}`} />
                   {checkoutErrors.pickupStore && <p className="mt-2 text-sm font-bold text-[#ffcfca]">{checkoutErrors.pickupStore}</p>}
                 </div>}
                 <p className="text-xs leading-6 text-[#fff1df]">購物車與已填資料只會暫存在此裝置的瀏覽器中，送出訂單後會自動清除。</p>
@@ -1477,10 +1501,10 @@ export default function CaobanCoffeeHomepage() {
                     {invoice === "company" && <p className="text-sm text-[#ffe2ac]">請在送出訂單前核對 8 碼統一編號與公司抬頭。</p>}
                     {invoicePreview && <p className="text-xs text-[#ffe3bf]">試用版僅供預覽，不會送出訂單或開立發票。</p>}
                     {invoice === "mobile" && <CarrierInput value={checkoutForm.carrierNumber} onChange={code => handleCheckoutForm("carrierNumber", code)} />}
-                    {checkoutErrors.invoice && invoiceError && <p role="alert" className="font-bold text-[#ffcfca]">{invoiceError}</p>}
+                    {checkoutErrors.invoice && invoiceError && <p id="invoice-error" role="alert" className="font-bold text-[#ffcfca]">{invoiceError}</p>}
                   </fieldset>
                 {invoice === "company" && (
-                <div className="grid gap-4 md:grid-cols-2"><input type="text" inputMode="numeric" placeholder="統一編號（8 碼）" value={checkoutForm.taxId} onChange={(event) => handleCheckoutForm("taxId", event.target.value)} className="w-full rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none" /><input type="text" placeholder="公司抬頭" value={checkoutForm.companyTitle} onChange={(event) => handleCheckoutForm("companyTitle", event.target.value)} className="w-full rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none" /></div>
+                <div className="grid gap-4 md:grid-cols-2"><input type="text" inputMode="numeric" placeholder="統一編號（8 碼）" id="checkout-taxId" aria-describedby="invoice-error" value={checkoutForm.taxId} onChange={(event) => handleCheckoutForm("taxId", event.target.value)} className="w-full rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none" /><input type="text" placeholder="公司抬頭" id="checkout-companyTitle" aria-describedby="invoice-error" value={checkoutForm.companyTitle} onChange={(event) => handleCheckoutForm("companyTitle", event.target.value)} className="w-full rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none" /></div>
                 )}
                 <input type="text" placeholder="偏好聯絡帳號（LINE／IG／FB，選填）" value={checkoutForm.socialAccount} onChange={(event) => handleCheckoutForm("socialAccount", event.target.value)} className="w-full rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none" />
                 <textarea placeholder="訂單備註（選填）" value={checkoutForm.note} onChange={(event) => handleCheckoutForm("note", event.target.value)} rows={4} className="w-full rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none" />

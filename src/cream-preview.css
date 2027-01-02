@@ -157,3 +157,7 @@
     }
   }
 }
+.cream #cart input[id^="checkout-"]:focus {
+  outline:3px solid #ffd18c;
+  outline-offset:3px;
+}
