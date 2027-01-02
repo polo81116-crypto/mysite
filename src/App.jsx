@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MessageCircle } from "lucide-react";
+import { MessageCircle, Barcode, ReceiptText, Building2, Check } from "lucide-react";
 import { Award, Bean, ChevronRight, Coffee, Filter, MapPin, Minus, Plus, ShoppingCart, Trash2, X } from "lucide-react";
 import { motion } from "framer-motion";
 import adminCatalog from "./admin-products.json";
 import storeImages from "virtual:store-images";
+import "./cream-preview.css";
 
 function StoreImage({src, sizes, priority = false, ...props}) {
   const base = import.meta.env.BASE_URL;
@@ -113,6 +114,11 @@ const invoiceLabels = {
   paper: "個人發票（紙本隨貨附上）",
   company: "公司戶發票（需統編及抬頭）",
 };
+const invoiceChoices = [
+  {key:"mobile", icon:Barcode, title:"手機條碼載具", hint:"輸入編碼或選取條碼圖片"},
+  {key:"paper", icon:ReceiptText, title:"個人發票", hint:"紙本隨貨附上"},
+  {key:"company", icon:Building2, title:"公司戶發票", hint:"填寫統一編號及公司抬頭"},
+];
 const emptyCheckoutForm = { pickupStore: "", deliveryAddress: "", recipient: "", phone: "", email: "", invoiceType: "", carrierNumber: "", taxId: "", companyTitle: "", note: "", socialAccount: "" };
 const sevenElevenStoresJsonUrl = `${import.meta.env.BASE_URL}stores.json`;
 const familyMartStoresJsonUrl = `${import.meta.env.BASE_URL}family-stores.json`;
@@ -308,7 +314,36 @@ const products = (adminCatalog.products?.length ? adminCatalog.products : fallba
     supplierInfo: product.supplierInfo || "豆之楓企業社",
   }));
 
-const productCategoryTabs = ["全部商品", ...new Set(products.map(p => p.category))];
+const roasting = import.meta.env.PROD || !new URLSearchParams(location.search).has("cream");
+const orchard = import.meta.env.PROD || !new URLSearchParams(location.search).has("classic");
+const productCategoryTabs = orchard
+  ? ["咖啡豆", "濾掛咖啡", ...new Set(products.map(p => p.category).filter(c => c !== "濾掛咖啡")), "全部商品"]
+  : ["全部商品", ...new Set(products.map(p => p.category))];
+
+function CoffeeBranches() {
+  return ["left", "right"].map(side => (
+    <svg key={side} aria-hidden="true" className={"coffee-branch " + side} viewBox="0 0 120 600" fill="none">
+      <defs>
+        <g id={side + "-leaf"}>
+          <path d="M0 0Q5 -27 42 -26Q36 4 0 0" fill="currentColor"/>
+          <path d="M0 0L37 -23M12 -8L15 -17M21 -13L32 -12" stroke="#fff" strokeOpacity=".7"/>
+        </g>
+      </defs>
+      <path className="stem" pathLength="1" d="M-5 600 Q62 490 30 400 T38 212 Q64 150 24 35" stroke="#93673b" strokeWidth="3"/>
+      {[ [22,519],[40,435],[20,350],[20,275],[43,195],[44,120],[29,53] ].map(([x,y],i)=>(
+        <g key={y} transform={`translate(${x} ${y})`}>
+          <g className="sprig" style={{"--step": i}}>
+            <use href={"#"+side+"-leaf"} color="#406344" transform="rotate(-12) scale(1.25)"/>
+            <use href={"#"+side+"-leaf"} color="#849b59" transform="rotate(54)"/>
+            <use href={"#"+side+"-leaf"} color="#617f47" transform="rotate(-94)"/>
+            {i%2===0 ? [[0,-12],[12,-6],[3,3]].map(([a,b])=><g key={a} transform={`translate(${a} ${b})`}><ellipse rx="6" ry="7" fill={a===12?"#ca502b":"#9c2821"}/><circle cx="-2" cy="-3" r="1.6" fill="#ffdaba"/></g>) :
+              <g transform="translate(56 -10) rotate(36)"><ellipse rx="7" ry="11" fill="#884c29"/><path d="M0 -10 C-6 -3 6 4 0 10" stroke="#f6d7ad" strokeWidth="2"/></g>}
+          </g>
+        </g>
+      ))}
+    </svg>
+  ));
+}
 const discountExceptions = products.filter(p => p.excludeGlobalDiscount).map(p => p.name);
 const shippingExceptions = products.filter(p => p.excludeFreeShipping).map(p => p.name);
 const globalDiscountLabel = discountExceptions.length ? "指定商品 8.5 折" : "全館 8.5 折優惠";
@@ -693,7 +728,7 @@ export default function CaobanCoffeeHomepage() {
     };
   }, []);
   const [pickupMethod, setPickupMethod] = useState("7-11 賣貨便");
-  const [selectedProductCategory, setSelectedProductCategory] = useState("全部商品");
+  const [selectedProductCategory, setSelectedProductCategory] = useState(orchard ? "咖啡豆" : "全部商品");
   const [selectedPackages, setSelectedPackages] = useState(() => Object.fromEntries(products.map((product) => [product.id, product.packageOptions[0]])));
   const [selectedGrinds, setSelectedGrinds] = useState(() => Object.fromEntries(products.map((product) => [product.id, product.grindOptions[0] || "不需研磨"])));
   const [checkoutForm, setCheckoutForm] = useState(readCheckoutDraft);
@@ -1032,7 +1067,7 @@ export default function CaobanCoffeeHomepage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f6efe4] text-[#2a1a10]">
+    <main className={`min-h-screen bg-[#f6efe4] text-[#2a1a10] ${orchard ? "cream" : ""}`}>
       {!showOrderConfirm && (!cart.length || isFloatingCartHidden) && <FloatingContact />}
       {cartCount > 0 && !showOrderConfirm && !atCheckout && isFloatingCartHidden && (
         <div className="fixed left-[4.25rem] right-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex min-h-16 items-center justify-between gap-1 rounded-full bg-[#2a1a10] pl-4 pr-2 text-sm font-bold text-white shadow-2xl ring-1 ring-[#e8c89d]/50 md:left-auto md:right-6 md:min-h-12 md:gap-5 md:pl-5 md:pr-1">
@@ -1139,8 +1174,11 @@ export default function CaobanCoffeeHomepage() {
             <p className="text-sm font-bold tracking-wider text-[#f3c178]">{globalDiscountLabel} · 折後滿 $1,000 免運</p>
             <h2 className="mt-3 max-w-3xl text-4xl font-black leading-[1.2] tracking-tight md:text-6xl">把一杯好咖啡<br /><span className="text-[#f3c178]">帶進每一天</span></h2>
             <div className="mt-7 grid max-w-md grid-cols-2 gap-3">
-              <a href="#products" onClick={() => setSelectedProductCategory("濾掛咖啡")} className="flex items-center justify-center gap-2 rounded-full bg-[#f3c178] py-4 text-sm font-bold text-[#2a1a10] shadow-lg sm:text-base"><Coffee size={18}/>選濾掛咖啡</a>
-              <a href="#products" onClick={() => setSelectedProductCategory("咖啡豆")} className="flex items-center justify-center gap-2 rounded-full border border-[#f3c178] py-4 text-sm font-bold sm:text-base"><Bean size={18}/>選咖啡豆</a>
+              {(orchard ? ["咖啡豆","濾掛咖啡"] : ["濾掛咖啡","咖啡豆"]).map((category,index) => (
+                <a key={category} href="#products" onClick={() => setSelectedProductCategory(category)} className={`flex items-center justify-center gap-2 rounded-full py-4 text-sm font-bold sm:text-base ${index ? "border border-[#f3c178]" : "bg-[#f3c178] text-[#2a1a10] shadow-lg"}`}>
+                  {category === "咖啡豆" ? <Bean size={18}/> : <Coffee size={18}/>}{orchard ? "選購" : "選"}{category}
+                </a>
+              ))}
             </div>
             <div className="mt-4 flex flex-wrap gap-x-6 text-sm text-[#ffe2ac]">
               <a className="py-3" href={contactLinks[0].url} target="_blank" rel="noreferrer">不知道怎麼選？問 LINE</a>
@@ -1149,12 +1187,17 @@ export default function CaobanCoffeeHomepage() {
           </motion.div>
           <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8 }} className="relative">
             <div className="absolute -inset-4 rounded-[2.5rem] bg-[#f3c178]/20 blur-2xl" />
-            <img fetchPriority="high" src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1400&q=80" alt="咖啡豆與精品咖啡器材" className="relative h-44 md:h-[420px] w-full rounded-[2.5rem] object-cover shadow-2xl" />
+            {orchard ?
+              <StoreImage priority sizes="(min-width: 768px) 74vw, 100vw"
+                src={import.meta.env.BASE_URL + (roasting ? "images/coffee-roasting.png" : "images/coffee-harvest.png")}
+                alt={roasting ? "陽光照進烘豆房，剛烘好的咖啡豆從烘豆機落入冷卻盤" : "晨光中的中美洲咖啡園，採收者頭頂一籃紅熟咖啡櫻桃，眺望遠山"} /> :
+              <img fetchPriority="high" src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1400&q=80" alt="咖啡豆與精品咖啡器材" className="relative h-44 md:h-[420px] w-full rounded-[2.5rem] object-cover shadow-2xl" />}
           </motion.div>
         </div>
       </section>
 
       <section id="products" className="bg-[#2a1a10] px-4 py-7 text-[#fff8ec] md:px-6 md:py-20">
+        {orchard && <CoffeeBranches />}
         <div className="mx-auto max-w-7xl">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-2 md:flex-row md:items-end">
             <div>
@@ -1417,18 +1460,22 @@ export default function CaobanCoffeeHomepage() {
                   {checkoutErrors.pickupStore && <p className="mt-2 text-sm font-bold text-[#ffcfca]">{checkoutErrors.pickupStore}</p>}
                 </div>}
                 <p className="text-xs leading-6 text-[#fff1df]">購物車與已填資料只會暫存在此裝置的瀏覽器中，送出訂單後會自動清除。</p>
-                  <fieldset id="invoice" className="min-w-0 space-y-3 rounded-2xl border border-[#f3c178]/60 bg-[#382113]/30 p-4">
-                    <legend className="px-2 font-bold text-[#ffe2ac]">統一發票（必選）</legend>
-                    <p className="text-sm">收到訂單後，豆之楓會依您填寫的資料另行開立統一發票。</p>
-                    {invoice === "company" && <p className="text-sm text-[#ffe2ac]">請在送出訂單前核對 8 碼統一編號與公司抬頭。</p>}
-                    {invoicePreview && <p className="text-sm">試用版，僅供預覽，不會送出訂單或開立發票。</p>}
-                    {Object.entries(invoiceLabels).map(([key, label]) => (
-                      <label key={key} className={`flex cursor-pointer items-center gap-3 rounded-xl p-3 ${invoice === key ? "bg-[#f3c178] font-bold text-[#321d10]" : "bg-white/10"}`}>
-                        <input type="radio" name="invoice" value={key} checked={invoice === key} className="size-5 accent-[#542e18]"
+                  <fieldset id="invoice" className="min-w-0 scroll-mt-8 space-y-2.5">
+                    <legend className="mb-2 flex items-center gap-2 text-lg font-bold">統一發票<span className="rounded-full bg-[#ffe1b0] px-2 py-0.5 text-xs text-[#683515]">必選</span></legend>
+                    <p className="text-sm text-[#fff1df]">收到訂單後，豆之楓會依您填寫的資料開立發票。</p>
+                    {invoiceChoices.map(({key,icon:Icon,title,hint}) => (
+                      <label key={key} className="block cursor-pointer">
+                        <input type="radio" name="invoice" value={key} checked={invoice === key} className="peer sr-only"
                           onChange={() => setCheckoutForm(current => ({ ...current, invoiceType: key, carrierNumber: "", taxId: "", companyTitle: "" }))} />
-                        {label}
+                        <span className={`flex items-center gap-2.5 rounded-2xl border p-3 transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-white ${invoice === key ? "border-[#ffd28c] bg-[#fff2d9] text-[#432311] ring-2 ring-[#f3c178]" : "border-white/30 bg-[#30190c]/25 hover:bg-white/15"}`}>
+                          <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${invoice === key ? "bg-[#914419] text-white" : "bg-[#ffc678]/15 text-[#ffda9d]"}`}><Icon aria-hidden="true" size={23}/></span>
+                          <span className="flex-1"><span className="block font-bold">{title}</span><span className={`block text-xs leading-5 ${invoice === key ? "text-[#764320]" : "text-[#ffe3bf]"}`}>{hint}</span></span>
+                          <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded-full ${invoice === key ? "bg-[#914419] text-white" : "border-2 border-white/55"}`}>{invoice === key && <Check size={16} strokeWidth={3}/>}</span>
+                        </span>
                       </label>
                     ))}
+                    {invoice === "company" && <p className="text-sm text-[#ffe2ac]">請在送出訂單前核對 8 碼統一編號與公司抬頭。</p>}
+                    {invoicePreview && <p className="text-xs text-[#ffe3bf]">試用版僅供預覽，不會送出訂單或開立發票。</p>}
                     {invoice === "mobile" && <CarrierInput value={checkoutForm.carrierNumber} onChange={code => handleCheckoutForm("carrierNumber", code)} />}
                     {checkoutErrors.invoice && invoiceError && <p role="alert" className="font-bold text-[#ffcfca]">{invoiceError}</p>}
                   </fieldset>
@@ -1478,6 +1525,7 @@ export default function CaobanCoffeeHomepage() {
 
       <section id="store-info" className="bg-[#fff8ec] px-6 py-16">
         <div className="mx-auto max-w-7xl">
+          {orchard && <Coffee className="mb-4 text-[#98592c]" size={36} strokeWidth={1.4} aria-hidden="true" />}
           <p className="text-sm font-bold tracking-[0.3em] text-[#8a603b]">SHOP INFO</p>
           <h2 className="mt-2 text-3xl font-bold text-[#2a1a10]">訂購與店家資訊</h2>
           <div className="mt-8 grid gap-5 md:grid-cols-2">
@@ -1505,6 +1553,24 @@ export default function CaobanCoffeeHomepage() {
       </section>
 
       <footer className="border-t border-[#dccbb2] px-6 py-10 text-center text-sm text-[#66513f]">
+        {orchard && (
+          <address className="mb-6 flex flex-col items-center gap-2 not-italic leading-6">
+            <strong className="text-lg tracking-widest text-[#ffe0b6]">豆之楓企業社</strong>
+            <p>統一編號：87489745</p>
+            <p>商家地址：新北市新莊區民樂街20巷6號5樓</p>
+            <div className="flex flex-wrap justify-center gap-3">
+              <a href="tel:0975539703" className="inline-flex min-h-11 items-center rounded-full border border-[#ffdfaf]/50 px-5 font-bold hover:bg-white/10">
+                聯絡電話：0975539703
+              </a>
+              <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent("新北市新莊區民樂街20巷6號5樓")}`}
+                target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#ffdfaf] px-5 font-bold hover:bg-white">
+                <MapPin size={18} className="text-[#442919]" aria-hidden="true" />
+                <span className="text-[#442919]">Google 地圖導航</span>
+              </a>
+            </div>
+            <p className="text-xs">預約自取請於下單後透過 LINE 約定時間與地點。</p>
+          </address>
+        )}
         <p className="mt-3 leading-7">在那些還沒休息的夜晚，願你手中的咖啡，成為支撐生活的一點光。</p>
         <div className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs font-bold text-[#8a603b]">
           <a href="#store-info" className="hover:text-[#2a1a10]">個資告知</a>

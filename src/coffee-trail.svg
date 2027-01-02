@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 620">
+ <defs>
+  <g id="bean"><ellipse rx="8" ry="12" fill="currentColor"/><path d="M0-11C-7-3 6 3 0 11" stroke="#efd0a4" fill="none" stroke-width="1.7"/></g>
+  <g id="leaf"><path d="M0 0Q4-24 35-22Q31 5 0 0" fill="currentColor"/><path d="M0 0L31-20M10-6L13-15M18-12L27-11" stroke="#f6e8c4" fill="none"/></g>
+  <g id="fruit"><ellipse rx="5" ry="6" fill="#ad392b"/><circle cx="-2" cy="-2" r="1.5" fill="#f9d3a9"/></g>
+ </defs>
+ <g transform="translate(0 22)">
+  <path d="M-2 156Q34 103 15 78T24 0" fill="none" stroke="#876039" stroke-width="2"/>
+  <use href="#leaf" transform="translate(11 43) rotate(-12)" color="#6f874c"/>
+  <use href="#leaf" transform="translate(12 60) rotate(45)" color="#405e3c"/>
+  <use href="#leaf" transform="translate(21 102) rotate(-6)" color="#748348"/>
+  <use href="#leaf" transform="translate(17 116) rotate(64)" color="#527342"/>
+  <use href="#fruit" x="9" y="43"/><use href="#fruit" x="20" y="47"/><use href="#fruit" x="13" y="54"/>
+  <use href="#fruit" x="27" y="108"/><use href="#fruit" x="16" y="104"/>
+ </g>
+ <use href="#bean" transform="translate(33 240) rotate(42)" color="#ae7243"/>
+ <use href="#bean" transform="translate(14 259) rotate(-36) scale(.82)" color="#67371d"/>
+ <use href="#leaf" transform="translate(0 385) rotate(-21) scale(1.25)" color="#567343"/>
+ <use href="#leaf" transform="translate(0 385) rotate(40) scale(1.45)" color="#829252"/>
+ <use href="#fruit" x="11" y="381"/><use href="#fruit" x="19" y="390"/><use href="#fruit" x="7" y="393"/>
+ <use href="#bean" transform="translate(13 497) rotate(-18)" color="#65341e"/>
+ <use href="#bean" transform="translate(36 527) rotate(61) scale(1.2)" color="#955631"/>
+ <use href="#bean" transform="translate(18 553) rotate(-55) scale(.78)" color="#744325"/>
+</svg>

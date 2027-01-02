@@ -1,0 +1,159 @@
+.cream {
+  --toffee: #a14b18;
+  --ink: #402718;
+  --line: #e9d8c4;
+  --milk: #fff;
+}
+.cream > section:first-of-type {
+  background: radial-gradient(ellipse at 85% 72%, #ffdfb1, transparent 55%), var(--milk);
+  color: var(--ink);
+}
+.cream nav {border-bottom:1px solid var(--line); padding-block: 14px}
+.cream nav img {box-shadow:none; border:1px solid var(--line)}
+.cream nav p, .cream nav a[href="#cart"], .cream nav + div a {color:var(--toffee);border-color:#cc966a}
+.cream nav + div h2, .cream #products h2 {
+  font-family: "Songti TC", "Noto Serif TC", "PMingLiU", serif;
+  letter-spacing:.045em;
+  line-height:1.28;
+}
+.cream nav + div h2 span {color:var(--toffee)}
+.cream nav + div p {
+  color:#834019; background:#fbe9d1; display:inline-block; border-radius:30px;
+  font-size:13px; padding:7px 14px;
+}
+.cream nav + div a[href="#products"]:first-child,
+.cream #products button[aria-pressed=true],
+.cream #products button[aria-label^="增加"] {
+  background:var(--toffee); color:white; border-color:var(--toffee);
+  box-shadow:0 5px 14px #91400d24;
+}
+.cream nav + div img {border:5px solid #fffaf1; box-shadow:0 16px 32px #74390c24; border-radius: 46% 46% 24px 24px / 28% 28% 24px 24px}
+.cream #products {
+  background:white; color:var(--ink);
+  border-top:1px solid var(--line); padding-block:clamp(26px,4vw,58px);
+}
+.cream #products h2::before {
+  content:"COFFEE COLLECTION"; display:block; font: bold 10px/2 sans-serif;
+  letter-spacing:.19em; color:var(--toffee);
+}
+.cream #products button[aria-pressed=false] {
+  background:#fffaf3;color:#634029;border:1px solid #dcc5ab;
+}
+.cream #products article, .cream #products .shadow-2xl {
+  background:#fffdf9; color:var(--ink);
+  box-shadow:0 5px 16px #6c370c0c,0 0 0 1px var(--line);
+}
+.cream #products article :is(h3,p,span,label), .cream #products > div > p,
+.cream #products .shadow-2xl > div:first-child {color:#674733}
+.cream #products article h3 {color:var(--ink)}
+.cream #products article :is(.font-black,label), .cream #products > div > div:first-child > div:last-child {color:var(--toffee)}
+.cream #products article .line-through {color:#826957}
+.cream #products article span.text-xs.font-bold {color:#72502d}
+.cream #products article select, .cream #products article input,
+.cream #products article .gap-3.rounded-full, .cream #products .shadow-2xl > div:first-child {
+  background:#fbf1e2;color:var(--ink);border-color:#dac1a5;
+}
+.cream #products article, .cream #products article div {border-color:var(--line)}
+.cream #products article img {box-shadow:none;transition:transform .25s}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .cream #products article:hover img {transform:scale(1.04)}
+}
+@media (max-width:767px) {
+  .cream nav + div {padding-top:22px;gap:16px;padding-bottom:24px}
+  .cream nav + div img {height:150px;border-radius:24px}
+  .cream nav + div .mt-7 {margin-top:18px}
+  .cream nav + div .mt-4 {margin-top:5px}
+  .cream #products h2::before {font-size:9px}
+}
+.cream > section:first-of-type {background:var(--milk)}
+.cream > section:first-of-type > .pointer-events-none,
+.cream nav + div > div:last-child > div {display:none}
+.cream nav + div > div:first-child {position:relative;z-index:1}
+.cream nav + div img {
+  display:block;width:100%;height:100%;object-fit:cover;object-position:60% 26%;
+  border:0;border-radius:0;box-shadow:none;
+}
+@media(min-width:768px){
+  .cream nav + div {max-width:1600px;grid-template-columns:45% 55%;gap:0;padding:clamp(54px,7vw,112px) 5%}
+  .cream nav + div > div:last-child {position:absolute;inset:0 0 0 25%;mask-image:linear-gradient(90deg,transparent,#000 38%)}
+  .cream nav + div h2 {font-size:clamp(36px,4.5vw,66px)}
+  .cream nav + div a[href="#products"]:nth-child(2) {background:var(--milk)}
+  .cream nav + div .mt-4 {gap:12px}
+}
+@media(max-width:767px){
+  .cream nav + div {padding-top:0;gap:0}
+  .cream nav + div > div:last-child {grid-row:1;margin:0 -24px;aspect-ratio:1.65;mask-image:linear-gradient(#000 81%,transparent)}
+  .cream nav + div > div:first-child {margin-top:-12px}
+  .cream nav + div h2 {font-size:32px}
+}
+.cream,.cream #products article,.cream #products button[aria-pressed=false],
+.cream > section:not(:first-of-type) {background:white}
+.cream #products {position:relative;isolation:isolate;--gutter:clamp(18px,5vw,100px);padding-inline:var(--gutter)}
+.coffee-branch {position:absolute;pointer-events:none;width:var(--gutter);top:60px;z-index:-1;opacity:.85}
+.coffee-branch.left {left:0}
+.coffee-branch.right {right:0;top:220px;transform:scaleX(-1)}
+@media(max-width:767px){
+  .cream #products {--gutter:20px}
+  .coffee-branch {width:34px;opacity:.68;top:118px}
+  .coffee-branch.left {left:-8px}
+  .coffee-branch.right {right:-8px;top:264px}
+  .cream #products {overflow:clip}
+  .cream #products button[aria-pressed] {padding-inline:4px}
+}
+@keyframes branch-rise {from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes unfold {from{transform:scale(.08) rotate(-30deg);opacity:0}to{transform:scale(1);opacity:1}}
+.cream > section:not(:first-of-type) {
+  --edge:clamp(20px,5vw,92px);
+  position:relative;isolation:isolate;padding-inline:var(--edge);
+}
+.cream > section:not(:first-of-type)::before,
+.cream > section:not(:first-of-type)::after {
+  content:"";position:absolute;inset:0 auto 0 0;width:var(--edge);
+  pointer-events:none;z-index:-1;opacity:.83;
+  background:url("./coffee-trail.svg") left top / 100% auto repeat-y;
+  mask-image:linear-gradient(transparent,#000 48px,#000 calc(100% - 48px),transparent);
+}
+.cream > section:not(:first-of-type)::after {
+  left:auto;right:0;transform:scaleX(-1);background-position:center 65%;
+}
+.cream #products::before {top:calc(68px + var(--edge)*5)}
+.cream #products::after {top:calc(224px + var(--edge)*5)}
+.cream #products + section {background:#fff7ea;color:#58311b}
+.cream #products + section p {color:#674630}
+.cream #cart {
+  background:radial-gradient(ellipse at 18% 5%,#fffcf5,transparent 60%),linear-gradient(145deg,#f8e5cc,#efcba5);
+}
+.cream #cart aside {background:linear-gradient(150deg,#805032,#59321e)}
+.cream #cart > div > div:first-child {align-self:start;background:#fffdf9}
+.cream #store-info {
+  background:radial-gradient(ellipse at 80% 0,#ffefce,transparent 65%),linear-gradient(#efcba5,#f9e8d2);
+}
+.cream #store-info h2 {font-family:"Songti TC","Noto Serif TC","PMingLiU",serif;letter-spacing:.06em}
+.cream #store-info article {background:#fffdf8ed;border-color:#fff6e6;box-shadow:0 8px 24px #8747220e}
+.cream #store-info article h3 {color:#80441e;font-size:16px}
+.cream footer {background:#442919;color:#fff1db}
+.cream footer p,.cream footer a {color:#ffebce}
+@media(max-width:767px){
+  .cream #products::before {top:300px}
+  .cream #products::after {top:440px}
+  .cream #cart aside {padding:20px}
+  .cream #store-info h2 {font-size:26px}
+}
+@keyframes trail-drift {from{translate:0 -16px}to{translate:0 16px}}
+@supports(animation-timeline:view()){
+  @media(prefers-reduced-motion:no-preference){
+    .cream > section:not(:first-of-type)::before,.cream > section:not(:first-of-type)::after{
+      animation:trail-drift linear both;animation-timeline:view();
+    }
+  }
+}
+@supports (animation-timeline: view()) {
+  @media(prefers-reduced-motion:no-preference){
+    .coffee-branch {view-timeline-name:--branch}
+    .coffee-branch .stem {stroke-dasharray:1;animation:branch-rise linear both;animation-timeline:--branch;animation-range:cover 13% cover 55%}
+    .coffee-branch .sprig {
+      animation:unfold ease-out both;animation-timeline:--branch;
+      animation-range:cover calc(var(--step)*5% + 15%) cover calc(var(--step)*5% + 30%);
+    }
+  }
+}
