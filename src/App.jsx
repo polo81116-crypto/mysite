@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { MessageCircle, Barcode, ReceiptText, Building2, Check } from "lucide-react";
-import { Award, Bean, ChevronRight, Coffee, Filter, MapPin, Minus, Plus, ShoppingCart, Trash2, X } from "lucide-react";
+import { Award, Bean, Truck, Store, CalendarCheck, Tag, Coffee, Filter, MapPin, Minus, Plus, ShoppingCart, Trash2, X } from "lucide-react";
 import { motion } from "framer-motion";
 import adminCatalog from "./admin-products.json";
 import storeImages from "virtual:store-images";
@@ -116,9 +116,9 @@ const invoiceLabels = {
   company: "公司戶發票（需統編及抬頭）",
 };
 const invoiceChoices = [
-  {key:"mobile", icon:Barcode, title:"手機條碼載具", hint:"輸入編碼或選取條碼圖片"},
+  {key:"mobile", icon:Barcode, title:"手機條碼載具", hint:"輸入編碼或選圖辨識"},
   {key:"paper", icon:ReceiptText, title:"個人發票", hint:"紙本隨貨附上"},
-  {key:"company", icon:Building2, title:"公司戶發票", hint:"填寫統一編號及公司抬頭"},
+  {key:"company", icon:Building2, title:"公司戶發票", hint:"填寫統編與公司抬頭"},
 ];
 const emptyCheckoutForm = { pickupStore: "", deliveryAddress: "", recipient: "", phone: "", email: "", invoiceType: "", carrierNumber: "", taxId: "", companyTitle: "", note: "", socialAccount: "" };
 const sevenElevenStoresJsonUrl = `${import.meta.env.BASE_URL}stores.json`;
@@ -1446,9 +1446,38 @@ export default function CaobanCoffeeHomepage() {
               ))}
             </div>
             <p className="mt-3 text-sm text-[#fff1df]">{cart.length === 0 ? "先選擇商品加入購物車。" : !hasDeliveryDetails ? "下一步：選擇配送方式與取貨門市／收件地址。" : !hasRecipientDetails ? "下一步：填寫收件人、手機與 Email。" : invoiceError || "資料已備妥，請確認總計後送出訂單。"}</p>
-            <div className="mt-5 rounded-2xl border border-[#f3c178]/30 bg-[#f3c178]/10 p-4 text-[#fff1df]"><p className="text-sm font-bold text-[#f3c178]">優惠活動</p><ul className="mt-2 space-y-1 text-sm leading-7"><li>• {globalDiscountLabel}</li><li>• 7-11 運費 38 元、全家運費 65 元、順豐運費 120 元、預約自取免運</li><li>• 折扣後滿 1,000 元享免運</li><li className="font-bold text-[#ffcfca]">• 超商寄件限重 5 公斤；超過請拆成多筆訂單，或改選順豐快遞。</li><li>超商與順豐貨到付款皆可填寫，取貨或收件時再付款。</li>{discountExceptions.length > 0 && <li>不另享 8.5 折：{discountExceptions.join("、")}</li>}{shippingExceptions.length > 0 && <li>不累計免運：{shippingExceptions.join("、")}</li>}</ul></div>
-            <div className="mt-8 space-y-4">
-              {pickupMethodOptions.map((method) => (<button key={method} type="button" onClick={() => handlePickupMethodChange(method)} className={`flex w-full items-center justify-between rounded-2xl border px-5 py-4 text-left font-bold transition ${pickupMethod === method ? "border-[#f3c178] bg-[#f3c178] text-[#2a1a10]" : "border-white/20 bg-white/10 text-white hover:bg-white/15"}`}><span className="inline-flex items-center"><MapPin className="mr-2 h-5 w-5" />{method}{method === selfPickup && "（免運）"}</span><ChevronRight className="h-5 w-5" /></button>))}
+            <div id="checkout-guide" className="mt-5 space-y-5">
+            <section className="rounded-2xl bg-[#fff8ed] p-4 text-base leading-7 text-[#402615]">
+              <h3 className="flex items-center gap-2 text-lg font-bold"><Tag size={20}/>優惠活動</h3>
+              <motion.div className="promo-reveal relative my-3 overflow-hidden rounded-xl bg-[#ffebc8] px-3 py-3 font-bold text-[#873610]"
+                viewport={{ once: true, amount: 0.65 }}
+                onViewportEnter={({target}) => target.classList.add("promo-play")}>
+                <p className="text-xl">{globalDiscountLabel}</p>
+                <p className="mt-1 text-lg">折後滿 {currency(freeShippingThreshold)} 免運</p>
+              </motion.div>
+              {discountExceptions.length > 0 && <p><strong>不另享 8.5 折：</strong>{discountExceptions.join("、")}</p>}
+              {shippingExceptions.length > 0 && <p>不累計免運：{shippingExceptions.join("、")}</p>}
+              <div className="mt-3 border-t border-[#dac5ac] pt-3">
+                <p className="font-bold text-[#a12716]">超商寄件限重 5 公斤</p>
+                <p>超過請拆單，或改選順豐快遞。</p>
+              </div>
+            </section>
+            <div className="space-y-3 rounded-2xl bg-[#fff8ed] p-3 text-[#382113]">
+              <h3 className="text-lg font-bold">配送方式</h3>
+              <p className="text-sm">超商取貨、順豐宅配皆為貨到付款。</p>
+              {pickupMethodOptions.map(method => {
+                const active = pickupMethod === method;
+                const Icon = method === selfPickup ? CalendarCheck : isStorePickup(method) ? Store : Truck;
+                const fee = remaining ? shippingFeesByMethod[method] : 0;
+                return <button key={method} type="button" aria-pressed={active} onClick={() => handlePickupMethodChange(method)}
+                  className={`flex min-h-14 w-full items-center gap-2 rounded-xl border px-3 py-3 text-left font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#74340f] ${active ? "bg-[#853b13] border-[#853b13] text-white" : "bg-white border-[#ae8762] hover:bg-[#ffebcc]"}`}>
+                  <Icon size={20} className="shrink-0" aria-hidden="true" />
+                  <span className="flex-1">{method}</span>
+                  <span>{fee ? currency(fee) : "免運"}</span>
+                  <span className="grid size-5 shrink-0 place-items-center rounded-full border border-[#956746] bg-white text-[#853b13]">{active && <Check aria-hidden="true" size={15} strokeWidth={3}/>}</span>
+                </button>;
+              })}
+            </div>
               {collecting && <fieldset className="rounded-2xl bg-[#382113]/40 p-4">
                 <legend className="font-bold text-[#ffe2ac]">自取付款方式</legend>
                 {["取貨時付款", "先轉帳"].map(mode => <label key={mode} className="flex min-h-12 items-center gap-3">
@@ -1457,15 +1486,25 @@ export default function CaobanCoffeeHomepage() {
                 <p className="text-sm leading-6">免運費。下單後請透過 LINE（@902evypk）告知訂購姓名，與我們確認時間和地點後再前往。{payment === "先轉帳" && "請等客服確認金額及帳號後再轉帳。"}</p>
               </fieldset>}
             </div>
-            <div className="mt-8 rounded-3xl bg-white/10 p-6">
-              <p className="mb-4 text-sm font-bold tracking-[0.2em] text-[#f3c178]">收件與發票資訊</p>
+            <div className="mt-6 space-y-4">
+              <div id="contact-fields" className="space-y-3 rounded-2xl bg-[#fff8ed] p-3 text-[#382113]">
+                <h3 className="text-lg font-bold">收件人資訊 <span className="text-sm text-[#853b13]">（必填）</span></h3>
+                {[
+                  ["recipient","收件人姓名","text","name","請填寫真實姓名"],
+                  ["phone","手機號碼","tel","tel","例如 0912345678"],
+                  ["email","Email","email","email","name@example.com"],
+                ].map(([field,label,type,autoComplete,example]) => (
+                  <label key={field} className="block font-bold">{label}
+                    <input id={`checkout-${field}`} type={type} autoComplete={autoComplete} required placeholder={example}
+                      aria-invalid={Boolean(checkoutErrors[field])} value={checkoutForm[field]} onChange={event => handleCheckoutForm(field,event.target.value)}
+                      className="mt-1 block w-full rounded-xl border border-[#996d48] bg-white px-3 py-3 text-base font-normal placeholder:text-[#715844] aria-invalid:border-[#a12618]" />
+                    {checkoutErrors[field] && <span role="alert" className="text-sm text-[#a12618]">{checkoutErrors[field]}</span>}
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div className="mt-4">
               <div className="space-y-4">
-                <input id="checkout-recipient" type="text" required aria-invalid={Boolean(checkoutErrors.recipient)} placeholder="收件人姓名（必填）" value={checkoutForm.recipient} onChange={(event) => handleCheckoutForm("recipient", event.target.value)} className={`w-full rounded-2xl border bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none ${checkoutErrors.recipient ? "border-[#ffb4a8]" : "border-white/20"}`} />
-                {checkoutErrors.recipient && <p className="-mt-2 text-sm font-bold text-[#ffcfca]">{checkoutErrors.recipient}</p>}
-                <input id="checkout-phone" type="text" required aria-invalid={Boolean(checkoutErrors.phone)} placeholder="手機號碼（必填）" value={checkoutForm.phone} onChange={(event) => handleCheckoutForm("phone", event.target.value)} className={`w-full rounded-2xl border bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none ${checkoutErrors.phone ? "border-[#ffb4a8]" : "border-white/20"}`} />
-                {checkoutErrors.phone && <p className="-mt-2 text-sm font-bold text-[#ffcfca]">{checkoutErrors.phone}</p>}
-                <input id="checkout-email" type="email" required aria-invalid={Boolean(checkoutErrors.email)} placeholder="Email（必填）" value={checkoutForm.email} onChange={(event) => handleCheckoutForm("email", event.target.value)} className={`w-full rounded-2xl border bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none ${checkoutErrors.email ? "border-[#ffb4a8]" : "border-white/20"}`} />
-                {checkoutErrors.email && <p className="-mt-2 text-sm font-bold text-[#ffcfca]">{checkoutErrors.email}</p>}
                 {!collecting && !isStorePickup(pickupMethod) && (
                   <div className="rounded-2xl border border-white/15 bg-white/10 p-4">
                     <p className="font-bold text-[#f3c178]">順豐收件地址</p>
@@ -1474,14 +1513,21 @@ export default function CaobanCoffeeHomepage() {
                     {checkoutErrors.deliveryAddress && <p className="mt-2 text-sm font-bold text-[#ffcfca]">{checkoutErrors.deliveryAddress}</p>}
                   </div>
                 )}
-                {isStorePickup(pickupMethod) && <div className="rounded-2xl border border-white/15 bg-white/10 p-4">
-                  <div><p className="font-bold text-[#f3c178]">超商門市</p><p className="mt-1 text-xs leading-6 text-[#fff1df]">可輸入門市名稱、店號、城市或地址關鍵字，系統會搜尋目前選擇的超商門市資料並自動帶入地址。</p><p className="mt-1 text-xs leading-6 text-[#f3c178]">{storeDataStatus === "loading" ? "門市資料載入中…" : storeDataStatus === "ready" ? `已載入 ${loadedStores.length.toLocaleString("zh-TW")} 間${pickupMethod}門市資料` : storeDataStatus === "empty" ? `目前尚未匯入${pickupMethod}完整門市資料，請先手動填寫門市名稱、店號與地址。` : "目前使用備用門市清單，若查不到可改用更多關鍵字搜尋。"}</p></div>
-                  <input type="text" placeholder={`搜尋${pickupMethod}門市名稱 / 店號 / 地址，例如：勤美、台中、西區`} id="checkout-storeSearch" aria-invalid={Boolean(checkoutErrors.pickupStore)} value={storeKeyword} onChange={(event) => setStoreKeyword(event.target.value)} className="mt-4 w-full rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none" />
-                  <div className="mt-3 max-h-56 space-y-2 overflow-y-auto rounded-2xl bg-black/10 p-3">
-                    {!storeKeyword.trim() ? (<p className="px-3 py-2 text-sm text-[#fff1df]">請輸入店名、店號、路名或縣市關鍵字搜尋，結果最多顯示 12 間門市。</p>) : filteredStores.length === 0 ? (<p className="px-3 py-2 text-sm text-[#fff1df]">目前找不到符合的門市，請換店名、店號、路名或縣市關鍵字搜尋；若全家資料尚未匯入，也可以先在下方手動填寫。</p>) : filteredStores.map((store) => (<button key={store.id} type="button" onClick={() => selectStore(store)} className="w-full rounded-xl bg-white/10 px-4 py-3 text-left transition hover:bg-[#f3c178] hover:text-[#2a1a10]"><span className="block text-sm font-bold">{store.name}｜{store.id}</span><span className="mt-1 block text-xs leading-5">{store.address}</span></button>))}
-                  </div>
-                  <input id="checkout-pickupStore" type="text" required aria-invalid={Boolean(checkoutErrors.pickupStore)} placeholder="已選門市 / 店號 / 地址（必填）" value={checkoutForm.pickupStore} onChange={(event) => handleCheckoutForm("pickupStore", event.target.value)} className={`mt-3 w-full rounded-2xl border bg-white/10 px-4 py-3 text-white placeholder:text-[#e8d7bf] outline-none ${checkoutErrors.pickupStore ? "border-[#ffb4a8]" : "border-white/20"}`} />
-                  {checkoutErrors.pickupStore && <p className="mt-2 text-sm font-bold text-[#ffcfca]">{checkoutErrors.pickupStore}</p>}
+                {isStorePickup(pickupMethod) && <div id="store-picker" className="rounded-2xl bg-[#fff8ed] p-3 text-[#382113]">
+                  <label htmlFor="checkout-storeSearch" className="flex items-center gap-2 font-bold"><MapPin size={20}/>{pickupMethod}門市</label>
+                  <p className="my-2 text-sm text-[#60432c]">{storeDataStatus === "loading" ? "門市資料載入中…" : storeDataStatus === "ready" ? "搜尋後點選門市，自動帶入取貨地址。" : storeDataStatus === "empty" ? "請手動填寫門市名稱、店號與地址。" : "目前使用備用門市清單。"}</p>
+                  <input type="search" placeholder="輸入店名、店號或地址" id="checkout-storeSearch" aria-invalid={Boolean(checkoutErrors.pickupStore)} value={storeKeyword} onChange={event => setStoreKeyword(event.target.value)} />
+                  {storeKeyword.trim() && <div className="mt-3 max-h-56 space-y-2 overflow-y-auto">
+                    {!filteredStores.length ? <p className="text-sm">查無門市，請試試其他店名、店號或路名。</p> : filteredStores.map(store => (
+                      <button key={store.id} type="button" onClick={() => selectStore(store)} className="flex w-full items-center justify-between gap-2 rounded-xl border border-[#ae8762] bg-white p-3 text-left hover:bg-[#ffebcc]">
+                        <span><strong className="block">{store.name}｜{store.id}</strong><span className="text-sm text-[#60432c]">{store.address}</span></span>
+                        <span className="shrink-0 rounded-full bg-[#85401a] px-3 py-2 text-sm font-bold text-white">選取</span>
+                      </button>
+                    ))}
+                  </div>}
+                  <label htmlFor="checkout-pickupStore" className="mb-2 mt-4 block text-sm font-bold">取貨門市（必填）</label>
+                  <input id="checkout-pickupStore" type="text" required aria-invalid={Boolean(checkoutErrors.pickupStore)} placeholder="門市名稱／店號／地址" value={checkoutForm.pickupStore} onChange={event => handleCheckoutForm("pickupStore", event.target.value)} />
+                  {checkoutErrors.pickupStore && <p role="alert" className="mt-2 text-sm font-bold text-[#a12618]">{checkoutErrors.pickupStore}</p>}
                 </div>}
                 <p className="text-xs leading-6 text-[#fff1df]">購物車與已填資料只會暫存在此裝置的瀏覽器中，送出訂單後會自動清除。</p>
                   <fieldset id="invoice" className="min-w-0 scroll-mt-8 space-y-2.5">
@@ -1491,10 +1537,10 @@ export default function CaobanCoffeeHomepage() {
                       <label key={key} className="block cursor-pointer">
                         <input type="radio" name="invoice" value={key} checked={invoice === key} className="peer sr-only"
                           onChange={() => setCheckoutForm(current => ({ ...current, invoiceType: key, carrierNumber: "", taxId: "", companyTitle: "" }))} />
-                        <span className={`flex items-center gap-2.5 rounded-2xl border p-3 transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-white ${invoice === key ? "border-[#ffd28c] bg-[#fff2d9] text-[#432311] ring-2 ring-[#f3c178]" : "border-white/30 bg-[#30190c]/25 hover:bg-white/15"}`}>
-                          <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${invoice === key ? "bg-[#914419] text-white" : "bg-[#ffc678]/15 text-[#ffda9d]"}`}><Icon aria-hidden="true" size={23}/></span>
-                          <span className="flex-1"><span className="block font-bold">{title}</span><span className={`block text-xs leading-5 ${invoice === key ? "text-[#764320]" : "text-[#ffe3bf]"}`}>{hint}</span></span>
-                          <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded-full ${invoice === key ? "bg-[#914419] text-white" : "border-2 border-white/55"}`}>{invoice === key && <Check size={16} strokeWidth={3}/>}</span>
+                        <span className={`flex items-center gap-2.5 rounded-2xl border p-3 transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#74340f] ${invoice === key ? "border-[#853b13] bg-[#853b13] text-white ring-2 ring-[#853b13]" : "border-[#ae8762] bg-white text-[#382113] hover:bg-[#ffebcc]"}`}>
+                          <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${invoice === key ? "bg-white text-[#853b13]" : "bg-[#ffebce] text-[#853b13]"}`}><Icon aria-hidden="true" size={23}/></span>
+                          <span className="flex-1"><span className="block font-bold">{title}</span><span className={`block text-xs leading-5 ${invoice === key ? "text-[#fff4dd]" : "text-[#65462d]"}`}>{hint}</span></span>
+                          <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded-full ${invoice === key ? "bg-white text-[#853b13]" : "border-2 border-[#956746]"}`}>{invoice === key && <Check size={16} strokeWidth={3}/>}</span>
                         </span>
                       </label>
                     ))}

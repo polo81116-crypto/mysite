@@ -161,3 +161,46 @@
   outline:3px solid #ffd18c;
   outline-offset:3px;
 }
+#invoice {
+  background:#fff8ed;color:#382113;padding:12px;border-radius:16px;
+}
+#invoice legend {float:left;width:100%;margin-bottom:6px}
+#invoice legend + p {clear:both}
+#invoice > p {color:#60432c}
+#invoice #invoice-error {color:#a12618}
+#cart :is(#store-picker,#invoice) input:not([type=radio],[type=file]),
+#cart :is(#checkout-taxId,#checkout-companyTitle) {
+  width:100%;border-radius:12px;border:1px solid #996d48;
+  background:white;color:#382113;padding:12px;font-size:16px;
+}
+#cart :is(#store-picker,#invoice) input::placeholder,
+#cart :is(#checkout-taxId,#checkout-companyTitle)::placeholder {color:#715844}
+.cream #cart :is(#store-picker,#invoice,#contact-fields) input[id^="checkout-"]:focus {
+  outline-color:#934118;
+}
+#cart #store-picker input[aria-invalid=true] {border-color:#a12618}
+
+@media (prefers-reduced-motion: no-preference) {
+  .promo-play p {
+    position:relative;
+    z-index:1;
+    animation:promo-title .46s cubic-bezier(.18,.78,.32,1.16) backwards;
+  }
+  .promo-play p + p { animation-delay:.14s }
+  .promo-play::after {
+    content:"";
+    pointer-events:none;
+    position:absolute;
+    inset:0;
+    background:linear-gradient(110deg, transparent 30%, #fffdf3e6 49%, transparent 68%);
+    animation:promo-glint .86s .3s ease-in-out both;
+  }
+  @keyframes promo-title {
+    from { opacity:.35; transform:translateY(8px); clip-path:inset(0 90% 0 0) }
+    to { opacity:1; transform:translateY(0); clip-path:inset(0) }
+  }
+  @keyframes promo-glint {
+    from { transform:translateX(-100%) }
+    to { transform:translateX(100%) }
+  }
+}
